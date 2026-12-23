@@ -186,7 +186,7 @@ def render_header() -> None:
     """Академическая шапка: логотипы слева/справа, название по центру."""
     col1, col2, col3 = st.columns([1, 3, 1], vertical_alignment="center")
     with col1:
-        render_logo(UNI_LOGO, "Логотип<br>университета", 110)
+        render_logo(UNI_LOGO, "Логотип<br>университета", 150)
     with col2:
         st.markdown(
             f"<h1 style='text-align:center; font-size:1.55rem; color:#006D77; margin:0; line-height:1.25;'>{SERVICE_TITLE}</h1>"
@@ -195,22 +195,21 @@ def render_header() -> None:
             unsafe_allow_html=True,
         )
     with col3:
-        render_logo(FAC_LOGO, "Логотип<br>факультета", 110)
+        render_logo(FAC_LOGO, "Логотип<br>факультета", 150)
     st.markdown("")
 
 
 def render_sidebar_header() -> None:
-    """Компактная шапка вверху боковой панели."""
-    col1, col2 = st.columns([1, 2], vertical_alignment="center")
-    with col1:
-        render_logo(UNI_LOGO, "Логотип<br>университета", 64)
-    with col2:
-        st.markdown(
-            f"<div style='font-weight:700; color:#006D77; font-size:0.92rem; line-height:1.25;'>{SERVICE_TITLE}</div>"
-            f"<div style='font-size:0.72rem; color:#5B6B73; margin-top:2px;'>{FACULTY_NAME}</div>"
-            f"<div style='font-size:0.68rem; color:#5B6B73; margin-top:1px;'>{DEPARTMENT_NAME}</div>",
-            unsafe_allow_html=True,
-        )
+    """Компактная шапка вверху боковой панели (логотип по центру, текст на всю ширину)."""
+    _, col, _ = st.columns([1, 2, 1])
+    with col:
+        render_logo(UNI_LOGO, "Логотип университета", 90)
+    st.markdown(
+        f"<div style='font-weight:700; color:#006D77; font-size:0.92rem; line-height:1.25;'>{SERVICE_TITLE}</div>"
+        f"<div style='font-size:0.7rem; color:#5B6B73; margin-top:4px;'>{UNIVERSITY_NAME}</div>"
+        f"<div style='font-size:0.68rem; color:#5B6B73; margin-top:2px;'>{FACULTY_NAME} · {DEPARTMENT_NAME}</div>",
+        unsafe_allow_html=True,
+    )
 
 
 def risk_index_100(scores: dict) -> float:
