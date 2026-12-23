@@ -86,7 +86,7 @@ UNIVERSITY_NAME = "Астраханский государственный ун�
 FACULTY_NAME = "Агро-биологический факультет"
 DEPARTMENT_NAME = "кафедра фундаментальной биологии и биомедицины"
 SERVICE_TITLE = "Прогностическая система оценки риска метаболического синдрома за 1 минуту"
-SERVICE_SUBTITLE = "проект в рамках бакалаврской ВКР"
+SERVICE_SUBTITLE = "Экспресс-скрининг за 1 минуту"
 
 
 def build_patient() -> PatientData:
@@ -162,8 +162,7 @@ def render_header() -> None:
         st.markdown(
             f"<h1 style='text-align:center; font-size:1.45rem; color:#006D77; margin:0; line-height:1.25;'>{SERVICE_TITLE}</h1>"
             f"<p style='text-align:center; color:#5B6B73; margin:6px 0 0; font-size:0.9rem;'>{UNIVERSITY_NAME}</p>"
-            f"<p style='text-align:center; color:#5B6B73; margin:2px 0 0; font-size:0.82rem;'>{FACULTY_NAME} · {DEPARTMENT_NAME}</p>"
-            f"<p style='text-align:center; color:#5B6B73; margin:2px 0 0; font-size:0.8rem;'>{SERVICE_SUBTITLE}</p>",
+            f"<p style='text-align:center; color:#5B6B73; margin:2px 0 0; font-size:0.82rem;'>{FACULTY_NAME}</p>",
             unsafe_allow_html=True,
         )
     with col3:
@@ -181,7 +180,7 @@ def render_sidebar_header() -> None:
     st.markdown(
         f"<div style='font-weight:700; color:#006D77; font-size:0.9rem; line-height:1.25; margin-top:6px;'>{SERVICE_TITLE}</div>"
         f"<div style='font-size:0.7rem; color:#5B6B73; margin-top:3px;'>{UNIVERSITY_NAME}</div>"
-        f"<div style='font-size:0.68rem; color:#5B6B73; margin-top:2px;'>{FACULTY_NAME} · {DEPARTMENT_NAME}</div>",
+        f"<div style='font-size:0.68rem; color:#5B6B73; margin-top:2px;'>{FACULTY_NAME}</div>",
         unsafe_allow_html=True,
     )
 
@@ -195,6 +194,7 @@ st.set_page_config(
     page_title="Риск метаболического синдрома",
     page_icon="🫀",
     layout="wide",
+    initial_sidebar_state="expanded",
 )
 
 load_css()
