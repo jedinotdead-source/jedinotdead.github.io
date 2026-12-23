@@ -29,3 +29,8 @@ env/
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# Временные каталоги сборки и Playwright
+.tmp/
+matplotlib-*/
+.pw-browsers/
