@@ -1,6 +1,7 @@
 """Сборка полного текста ВКР в единый Word-документ, оформленный по ГОСТ.
 
-Порядок разделов:
+Структура документа:
+    Титульный лист (с. 1) -> СОДЕРЖАНИЕ (с. 2, автооглавление) ->
     ВВЕДЕНИЕ -> ГЛАВА 1 -> ГЛАВА 2 -> ГЛАВА 3 -> ЗАКЛЮЧЕНИЕ -> СПИСОК ИСТОЧНИКОВ
 
 Оформление: Times New Roman 14 пт, интервал 1,5, выравнивание по ширине,
@@ -8,11 +9,11 @@
 с новой страницы, фрагменты в [...] подсвечиваются жёлтым маркером.
 
 Дополнительно:
-    * метки вида `[Вставить Рисунок X.Y: подпись]` заменяются на встроенный
-      рисунок из docs/figures/ (ширина 15,5 см, по центру) с подрисуночной
-      подписью (Times New Roman, 12 пт, по центру);
-    * в нижний колонтитул добавляется номер страницы (PAGE) по центру,
-      Times New Roman 12 пт; первая страница без номера.
+    * метки `[Вставить Рисунок X.Y: подпись]` заменяются на встроенный рисунок;
+    * номер страницы (PAGE) в нижнем колонтитуле по центру, 12 пт;
+    * титульный лист без номера, нумерация со 2-й страницы;
+    * заголовки глав — стиль Heading 1, параграфов — Heading 2, на их основе
+      строится автоматическое оглавление (поле TOC с updateFields).
 """
 
 from __future__ import annotations
@@ -26,7 +27,7 @@ from docx.enum.table import WD_TABLE_ALIGNMENT
 from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_COLOR_INDEX
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
-from docx.shared import Cm, Mm, Pt
+from docx.shared import Cm, Mm, Pt, RGBColor
 
 BASE = Path(__file__).resolve().parent.parent
 THESIS = BASE / "docs" / "thesis"
@@ -40,7 +41,6 @@ TABLE_SIZE = 12
 MONO_SIZE = 10
 FIGURE_WIDTH = Cm(15.5)
 
-# Соответствие «номер рисунка -> файл изображения»
 FIGURE_MAP = {
     "2.1": "arch_diagram.png",
     "3.1": "ui_manual_input.png",
@@ -60,7 +60,6 @@ REPORT = {"inserted": [], "missing": []}
 # ---------------------------------------------------------------------------
 
 def parse_markdown(text: str) -> list[tuple]:
-    """Преобразовать markdown в список блоков."""
     blocks: list[tuple] = []
     lines = text.split("\n")
     i, n = 0, len(lines)
@@ -121,12 +120,10 @@ def _style_run(run, size: int, bold: bool = False, mono: bool = False) -> None:
 
 
 def _clean_inline(text: str) -> str:
-    """Убрать inline-математику $...$ и заменить LaTeX-запятые."""
     return re.sub(r"\$([^$]*)\$", lambda m: m.group(1).replace("{,}", ","), text)
 
 
 def add_rich(paragraph, text: str, size: int, bold: bool = False, mono: bool = False) -> None:
-    """Добавить текст с разметкой **bold** и подсветкой [...] жёлтым."""
     text = _clean_inline(text)
     for seg in re.split(r"(\*\*.*?\*\*)", text):
         if not seg:
@@ -155,10 +152,25 @@ def _body_par(doc, first_indent: bool = True) -> object:
     return p
 
 
+def setup_styles(doc) -> None:
+    """Привести стили Heading 1/2 к ГОСТ: TNR 14 пт, чёрный, полужирный."""
+    for name in ("Heading 1", "Heading 2"):
+        st = doc.styles[name]
+        st.font.name = FONT
+        st.font.size = Pt(BODY_SIZE)
+        st.font.bold = True
+        st.font.color.rgb = RGBColor(0, 0, 0)
+        rpr = st.element.get_or_add_rPr()
+        rfonts = rpr.get_or_add_rFonts()
+        rfonts.set(qn("w:ascii"), FONT)
+        rfonts.set(qn("w:hAnsi"), FONT)
+        rfonts.set(qn("w:cs"), FONT)
+
+
 def write_section_title(doc, title: str, new_page: bool) -> None:
-    p = doc.add_paragraph()
+    p = doc.add_paragraph(style="Heading 1")
     p.paragraph_format.page_break_before = new_page
-    p.paragraph_format.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    p.alignment = WD_ALIGN_PARAGRAPH.CENTER
     p.paragraph_format.line_spacing = 1.5
     p.paragraph_format.first_line_indent = Cm(0)
     run = p.add_run(title.upper())
@@ -166,7 +178,11 @@ def write_section_title(doc, title: str, new_page: bool) -> None:
 
 
 def write_subsection(doc, title: str, level: int) -> None:
-    p = _body_par(doc, first_indent=True)
+    style = "Heading 2" if level == 2 else "Heading 3"
+    p = doc.add_paragraph(style=style)
+    p.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
+    p.paragraph_format.line_spacing = 1.5
+    p.paragraph_format.first_line_indent = Cm(1.25)
     run = p.add_run(title)
     _style_run(run, BODY_SIZE, True)
 
@@ -199,7 +215,6 @@ def write_table(doc, rows: list[str]) -> None:
 
 
 def write_figure(doc, num: str, caption: str) -> None:
-    """Вставить рисунок по центру с подрисуночной подписью."""
     fname = FIGURE_MAP.get(num)
     fpath = FIGURES_DIR / fname if fname else None
     if not fname or not fpath.exists():
@@ -260,7 +275,6 @@ def write_block(doc, block: tuple) -> None:
 # ---------------------------------------------------------------------------
 
 def add_page_number_field(paragraph) -> None:
-    """Вставить поле PAGE в абзац (номер текущей страницы)."""
     fld = OxmlElement("w:fldSimple")
     fld.set(qn("w:instr"), "PAGE")
     run = OxmlElement("w:r")
@@ -270,7 +284,7 @@ def add_page_number_field(paragraph) -> None:
     rfonts.set(qn("w:hAnsi"), FONT)
     rfonts.set(qn("w:cs"), FONT)
     sz = OxmlElement("w:sz")
-    sz.set(qn("w:val"), str(TABLE_SIZE * 2))  # 12 пт = 24 полупункта
+    sz.set(qn("w:val"), str(TABLE_SIZE * 2))
     szcs = OxmlElement("w:szCs")
     szcs.set(qn("w:val"), str(TABLE_SIZE * 2))
     rpr.append(rfonts)
@@ -282,7 +296,6 @@ def add_page_number_field(paragraph) -> None:
 
 
 def setup_page_numbering(doc) -> None:
-    """Номер страницы по центру внизу; первая страница без номера."""
     section = doc.sections[0]
     section.different_first_page_header_footer = True
     footer = section.footer
@@ -290,6 +303,115 @@ def setup_page_numbering(doc) -> None:
     p.alignment = WD_ALIGN_PARAGRAPH.CENTER
     p.paragraph_format.first_line_indent = Cm(0)
     add_page_number_field(p)
+
+
+# ---------------------------------------------------------------------------
+# Титульный лист и оглавление
+# ---------------------------------------------------------------------------
+
+def write_title_page(doc) -> None:
+    def cpar(text: str = "", bold: bool = False, size: int = BODY_SIZE,
+             align=WD_ALIGN_PARAGRAPH.CENTER, before: int = 0, after: int = 0) -> None:
+        p = doc.add_paragraph()
+        p.alignment = align
+        p.paragraph_format.line_spacing = 1.5
+        p.paragraph_format.first_line_indent = Cm(0)
+        p.paragraph_format.space_before = Pt(before)
+        p.paragraph_format.space_after = Pt(after)
+        if text:
+            _style_run(p.add_run(text), size, bold)
+
+    cpar("Министерство науки и высшего образования РФ")
+    cpar("ФГБОУ ВО «Астраханский государственный университет имени В. Н. Татищева»")
+    cpar("Факультет [Указать название факультета]")
+    cpar("Кафедра [Указать название кафедры]")
+    cpar(""); cpar("")
+    cpar("Допущен к защите", align=WD_ALIGN_PARAGRAPH.RIGHT)
+    cpar("Заведующий кафедрой ______________", align=WD_ALIGN_PARAGRAPH.RIGHT)
+    cpar(""); cpar("")
+    cpar("ВЫПУСКНАЯ КВАЛИФИКАЦИОННАЯ РАБОТА", bold=True, size=16)
+    cpar("(бакалаврская работа)", bold=True)
+    cpar("")
+    cpar("ПРОГНОСТИЧЕСКАЯ МОДЕЛЬ ОЦЕНКИ РИСКА РАЗВИТИЯ МЕТАБОЛИЧЕСКОГО "
+         "СИНДРОМА НА ОСНОВЕ АНАЛИЗА БИОХИМИЧЕСКОГО ПРОФИЛЯ КРОВИ", bold=True)
+    cpar(""); cpar("")
+    cpar("Направление подготовки 06.03.01 Биология")
+    cpar("Профиль «Биомедицина и генетика»")
+    cpar("Форма обучения: заочная")
+    cpar(""); cpar(""); cpar("")
+
+    def sign(text: str) -> None:
+        p = doc.add_paragraph()
+        p.alignment = WD_ALIGN_PARAGRAPH.LEFT
+        p.paragraph_format.left_indent = Cm(9)
+        p.paragraph_format.line_spacing = 1.5
+        p.paragraph_format.first_line_indent = Cm(0)
+        _style_run(p.add_run(text), BODY_SIZE, False)
+
+    sign("Выполнил: студент [Номер группы] группы А.С. Абишев")
+    sign("Научный руководитель: [учёная степень, звание, И.О. Фамилия]")
+    cpar(""); cpar("")
+    cpar("Астрахань – 2027")
+
+
+def add_toc_field(paragraph) -> None:
+    """Вставить поле TOC (автооглавление, уровни 1–2)."""
+    p = paragraph._p
+
+    def _r():
+        return OxmlElement("w:r")
+
+    r1 = _r()
+    fc1 = OxmlElement("w:fldChar")
+    fc1.set(qn("w:fldCharType"), "begin")
+    fc1.set(qn("w:dirty"), "true")
+    r1.append(fc1)
+    p.append(r1)
+
+    r2 = _r()
+    it = OxmlElement("w:instrText")
+    it.set(qn("xml:space"), "preserve")
+    it.text = ' TOC \\o "1-2" \\h \\z \\u '
+    r2.append(it)
+    p.append(r2)
+
+    r3 = _r()
+    fc2 = OxmlElement("w:fldChar")
+    fc2.set(qn("w:fldCharType"), "separate")
+    r3.append(fc2)
+    p.append(r3)
+
+    r4 = _r()
+    t = OxmlElement("w:t")
+    t.text = "Обновите поле для построения оглавления."
+    r4.append(t)
+    p.append(r4)
+
+    r5 = _r()
+    fc3 = OxmlElement("w:fldChar")
+    fc3.set(qn("w:fldCharType"), "end")
+    r5.append(fc3)
+    p.append(r5)
+
+
+def write_toc(doc) -> None:
+    p = doc.add_paragraph()
+    p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    p.paragraph_format.first_line_indent = Cm(0)
+    p.paragraph_format.line_spacing = 1.5
+    _style_run(p.add_run("СОДЕРЖАНИЕ"), BODY_SIZE, True)
+
+    t = doc.add_paragraph()
+    t.paragraph_format.line_spacing = 1.5
+    add_toc_field(t)
+
+
+def setup_update_fields(doc) -> None:
+    """Заставить Word/LibreOffice обновить поля при открытии."""
+    settings = doc.settings.element
+    el = OxmlElement("w:updateFields")
+    el.set(qn("w:val"), "true")
+    settings.append(el)
 
 
 # ---------------------------------------------------------------------------
@@ -308,11 +430,21 @@ def main() -> None:
     sec.top_margin = Mm(20)
     sec.bottom_margin = Mm(20)
 
+    setup_styles(doc)
     setup_page_numbering(doc)
+    setup_update_fields(doc)
 
     total = 0
 
-    # --- ВВЕДЕНИЕ ---
+    # --- Титульный лист (с. 1) ---
+    write_title_page(doc)
+    doc.add_page_break()
+
+    # --- СОДЕРЖАНИЕ (с. 2) ---
+    write_toc(doc)
+    doc.add_page_break()
+
+    # --- ВВЕДЕНИЕ (с. 3) ---
     text = read("00_intro.md")
     total += len(text)
     write_section_title(doc, "ВВЕДЕНИЕ", new_page=False)
@@ -323,11 +455,11 @@ def main() -> None:
 
     # --- ГЛАВЫ 1–3 ---
     chapters = [
-        (1, ["01_chapter1_part1.md", "01_chapter1_part2.md"]),
-        (2, ["02_chapter2.md"]),
-        (3, ["03_chapter3.md"]),
+        (["01_chapter1_part1.md", "01_chapter1_part2.md"]),
+        (["02_chapter2.md"]),
+        (["03_chapter3.md"]),
     ]
-    for num, files in chapters:
+    for files in chapters:
         chapter_title = ""
         blocks: list[tuple] = []
         for f in files:
@@ -335,10 +467,10 @@ def main() -> None:
             total += len(t)
             for b in parse_markdown(t):
                 if b[0] == "h1":
-                    chapter_title = re.sub(r"^\d+\.\s*", "", b[1]).upper()
+                    chapter_title = b[1].upper()
                 else:
                     blocks.append(b)
-        write_section_title(doc, f"ГЛАВА {num}. {chapter_title}", new_page=True)
+        write_section_title(doc, chapter_title, new_page=True)
         for b in blocks:
             write_block(doc, b)
 
@@ -351,7 +483,7 @@ def main() -> None:
             continue
         write_block(doc, b)
 
-    # --- СПИСОК ИСТОЧНИКОВ (убрать ключи цитирования) ---
+    # --- СПИСОК ИСТОЧНИКОВ ---
     refs = read("refs_list.md")
     total += len(refs)
     refs = re.sub(r"^(\s*\d+\.\s*)\([^)]*\)\s*", r"\1", refs, flags=re.M)
@@ -363,7 +495,7 @@ def main() -> None:
 
     doc.save(OUT)
 
-    pages = math.ceil(total / 1800)
+    pages = math.ceil(total / 1800) + 2  # + титул и содержание
     print(f"Файл сохранён: {OUT}")
     print(f"Рисунков успешно встроено: {len(REPORT['inserted'])}")
     for n in REPORT["inserted"]:
@@ -373,8 +505,8 @@ def main() -> None:
     else:
         print("Ненайденных файлов: нет")
     print(f"Общее количество знаков с пробелами: {total}")
-    print(f"Ориентировочное количество страниц: {pages} (текст, ~1800 знаков/стр.) + "
-          f"{len(REPORT['inserted'])} рисунков ≈ {pages + len(REPORT['inserted']) // 2} стр.")
+    print(f"Ориентировочное количество страниц: {pages} "
+          f"(титул + содержание + текст ~{math.ceil(total / 1800)} + рисунки)")
 
 
 if __name__ == "__main__":
