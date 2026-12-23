@@ -1,0 +1,8 @@
+# Основные зависимости сервиса
+streamlit
+pandas
+numpy
+plotly
+
+# Инструменты тестирования
+pytest
