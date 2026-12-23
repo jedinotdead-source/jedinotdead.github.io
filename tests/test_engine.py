@@ -18,6 +18,7 @@ from core.risk_engine import (
     TRIGLYCERIDES_MG_PER_MMOL,
     PatientData,
     assess_criteria,
+    assess_metabolic_links,
     calculate_bmi,
     calculate_tyg,
     count_metabolic_links,
@@ -149,3 +150,18 @@ def test_sex_is_validated():
     bad = _case("X", 78, 178, 5.0, 1.5, 1.2, 120, 78)
     with pytest.raises(ValueError):
         assess_criteria(bad, THRESHOLDS)
+
+
+def test_assess_metabolic_links():
+    # Тяжёлый МС: все 4 звена — «нарушение» (severity 2).
+    severe = _case("F", 120, 160, 7.8, 3.0, 0.8, 165, 100)
+    r = evaluate(severe, thresholds=THRESHOLDS)
+    links = assess_metabolic_links(severe, r, THRESHOLDS)
+    assert [l["name"] for l in links] == ["Углеводный", "Липидный", "Эндокринный", "Сосудистый"]
+    assert [l["severity"] for l in links] == [2, 2, 2, 2]
+
+    # Норма (М): все звенья в норме (severity 0).
+    normal = _case("M", 78, 178, 5.0, 1.5, 1.2, 120, 78)
+    r2 = evaluate(normal, thresholds=THRESHOLDS)
+    links2 = assess_metabolic_links(normal, r2, THRESHOLDS)
+    assert [l["severity"] for l in links2] == [0, 0, 0, 0]

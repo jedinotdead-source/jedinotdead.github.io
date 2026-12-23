@@ -232,6 +232,77 @@ def evaluate(patient, thresholds=None):
     }
 
 
+def assess_metabolic_links(patient, result, thresholds=None):
+    """Оценить 4 метаболических звена по трём уровням (0 норма / 1 погранично / 2 нарушение).
+
+    Возвращает список словарей: name, severity, value, reference.
+    """
+    if thresholds is None:
+        thresholds = load_thresholds()
+    thr = thresholds
+    sex = _normalize_sex(patient.sex)
+    hdl_thr = thr["hdl_mmol_male"] if sex == "M" else thr["hdl_mmol_female"]
+    bmi = result["bmi"]
+
+    # 1. Углеводный (глюкоза натощак)
+    glu = patient.glucose_mmol
+    if glu < thr["glucose_fasting_mmol"]:
+        glu_sev = 0
+    elif glu < 7.0:
+        glu_sev = 1
+    else:
+        glu_sev = 2
+    links = [{
+        "name": "Углеводный",
+        "severity": glu_sev,
+        "value": f"{glu:g} ммоль/л",
+        "reference": f"< {thr['glucose_fasting_mmol']:g} ммоль/л",
+    }]
+
+    # 2. Липидный (ТГ + ЛПВП)
+    tg = patient.triglycerides_mmol
+    tg_sev = 0 if tg < thr["triglycerides_mmol"] else (1 if tg < 2.3 else 2)
+    hdl = patient.hdl_mmol
+    hdl_sev = 0 if hdl >= hdl_thr else (1 if hdl >= 0.9 * hdl_thr else 2)
+    links.append({
+        "name": "Липидный",
+        "severity": max(tg_sev, hdl_sev),
+        "value": f"ТГ {tg:g}, ЛПВП {hdl:g} ммоль/л",
+        "reference": f"ТГ < {thr['triglycerides_mmol']:g}, ЛПВП >= {hdl_thr:g} ммоль/л",
+    })
+
+    # 3. Эндокринный (ИМТ / ожирение)
+    if bmi < thr["bmi_overweight"]:
+        bmi_sev = 0
+    elif bmi < thr["bmi_obesity"]:
+        bmi_sev = 1
+    else:
+        bmi_sev = 2
+    links.append({
+        "name": "Эндокринный",
+        "severity": bmi_sev,
+        "value": f"ИМТ {bmi:.1f} кг/м² ({result['bmi_category']})",
+        "reference": "норма < 25, избыточная 25–29.9, ожирение >= 30",
+    })
+
+    # 4. Сосудистый (АД)
+    sbp, dbp = patient.systolic_mmhg, patient.diastolic_mmhg
+    if sbp >= 140 or dbp >= 90:
+        bp_sev = 2
+    elif sbp >= thr["systolic_mmhg"] or dbp >= thr["diastolic_mmhg"]:
+        bp_sev = 1
+    else:
+        bp_sev = 0
+    links.append({
+        "name": "Сосудистый",
+        "severity": bp_sev,
+        "value": f"{sbp:g}/{dbp:g} мм рт. ст.",
+        "reference": f"< {thr['systolic_mmhg']:g}/{thr['diastolic_mmhg']:g} мм рт. ст.",
+    })
+
+    return links
+
+
 __all__ = [
     "PatientData",
     "calculate_bmi",
@@ -243,4 +314,5 @@ __all__ = [
     "bmi_category",
     "build_conclusions",
     "evaluate",
+    "assess_metabolic_links",
 ]

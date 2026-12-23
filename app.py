@@ -18,7 +18,13 @@ import streamlit as st
 # Гарантируем импорт пакета core при запуске из любого каталога.
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from core.risk_engine import PatientData, evaluate, load_thresholds  # noqa: E402
+from core.pdf_report import pdf_bytes  # noqa: E402
+from core.risk_engine import (  # noqa: E402
+    PatientData,
+    assess_metabolic_links,
+    evaluate,
+    load_thresholds,
+)
 from core.stats_analyzer import (  # noqa: E402
     CORR_LABELS,
     METRIC_LABELS,
@@ -79,8 +85,8 @@ FAC_LOGO = BASE_DIR / "assets" / "logos" / "faculty_logo.png"
 UNIVERSITY_NAME = "Астраханский государственный университет им. В. Н. Татищева"
 FACULTY_NAME = "Агро-биологический факультет"
 DEPARTMENT_NAME = "кафедра фундаментальной биологии и биомедицины"
-SERVICE_TITLE = "Прогностическая модель оценки риска метаболического синдрома"
-SERVICE_SUBTITLE = "Экспресс-скрининг за 1 минуту"
+SERVICE_TITLE = "Прогностическая система оценки риска метаболического синдрома за 1 минуту"
+SERVICE_SUBTITLE = "проект в рамках бакалаврской ВКР"
 
 
 def build_patient() -> PatientData:
@@ -118,47 +124,12 @@ def radar_scores(patient: PatientData, result: dict) -> dict:
     }
 
 
-def build_report(patient: PatientData, result: dict, age: int, as_markdown: bool = True) -> str:
-    """Сформировать текстовый отчёт по индивидуальной оценке (.md или .txt)."""
-    sex_txt = "Мужской" if patient.sex.upper() == "M" else "Женский"
-
-    def header(text: str) -> str:
-        return f"## {text}" if as_markdown else text.upper()
-
-    lines = [
-        "# Отчёт: оценка риска метаболического синдрома" if as_markdown
-        else "ОТЧЁТ: ОЦЕНКА РИСКА МЕТАБОЛИЧЕСКОГО СИНДРОМА",
-        "",
-        header("Параметры пациента"),
-        f"- Пол: {sex_txt}",
-        f"- Возраст: {age} лет",
-        f"- Рост: {patient.height_cm:g} см",
-        f"- Вес: {patient.weight_kg:g} кг",
-        f"- Глюкоза натощак: {patient.glucose_mmol:g} ммоль/л",
-        f"- Триглицериды: {patient.triglycerides_mmol:g} ммоль/л",
-        f"- ЛПВП: {patient.hdl_mmol:g} ммоль/л",
-        f"- АД: {patient.systolic_mmhg:g}/{patient.diastolic_mmhg:g} мм рт. ст.",
-        "",
-        header("Результаты"),
-        f"- ИМТ: {result['bmi']:.1f} кг/м² ({result['bmi_category']})",
-        f"- TyG-индекс: {result['tyg_index']:.2f}",
-        f"- Нарушено звеньев: {result['disturbed_links']} из 5",
-        f"- Интегральный риск: {result['risk_level']}",
-        "",
-        header("Заключение"),
-    ]
-    lines += [f"- {line}" for line in result["conclusions"]]
-    lines += ["", DISCLAIMER if as_markdown else DISCLAIMER.replace("**", "")]
-    return "\n".join(lines)
-
-
-def system_card(title: str, body_html: str, abnormal: bool) -> str:
-    """Карточка системы обмена веществ (стилизация через assets/style.css)."""
-    cls = "ms-card--abnormal" if abnormal else "ms-card--normal"
-    icon = "⚠️" if abnormal else "✅"
+def system_card(title: str, body_html: str, severity: int) -> str:
+    """Карточка метаболического звена (0 — норма, 1 — погранично, 2 — нарушение)."""
+    icons = {0: "✅", 1: "⚠️", 2: "🚨"}
     return (
-        f"<div class='ms-card {cls}'>"
-        f"<div class='ms-card--title'>{icon} {title}</div>"
+        f"<div class='ms-card ms-card--sev{severity}'>"
+        f"<div class='ms-card--title'>{icons[severity]} {title}</div>"
         f"<div class='ms-card--body'>{body_html}</div>"
         f"</div>"
     )
@@ -184,29 +155,32 @@ def render_logo(path: Path, alt: str, width: int = 110) -> None:
 
 def render_header() -> None:
     """Академическая шапка: логотипы слева/справа, название по центру."""
-    col1, col2, col3 = st.columns([1, 3, 1], vertical_alignment="center")
+    col1, col2, col3 = st.columns([1, 4, 1], vertical_alignment="center")
     with col1:
-        render_logo(UNI_LOGO, "Логотип<br>университета", 150)
+        render_logo(UNI_LOGO, "Логотип<br>университета", 95)
     with col2:
         st.markdown(
-            f"<h1 style='text-align:center; font-size:1.55rem; color:#006D77; margin:0; line-height:1.25;'>{SERVICE_TITLE}</h1>"
-            f"<p style='text-align:center; color:#5B6B73; margin:6px 0 0; font-size:0.95rem;'>{UNIVERSITY_NAME}</p>"
-            f"<p style='text-align:center; color:#5B6B73; margin:2px 0 0; font-size:0.85rem;'>{FACULTY_NAME} · {DEPARTMENT_NAME}</p>",
+            f"<h1 style='text-align:center; font-size:1.45rem; color:#006D77; margin:0; line-height:1.25;'>{SERVICE_TITLE}</h1>"
+            f"<p style='text-align:center; color:#5B6B73; margin:6px 0 0; font-size:0.9rem;'>{UNIVERSITY_NAME}</p>"
+            f"<p style='text-align:center; color:#5B6B73; margin:2px 0 0; font-size:0.82rem;'>{FACULTY_NAME} · {DEPARTMENT_NAME}</p>"
+            f"<p style='text-align:center; color:#5B6B73; margin:2px 0 0; font-size:0.8rem;'>{SERVICE_SUBTITLE}</p>",
             unsafe_allow_html=True,
         )
     with col3:
-        render_logo(FAC_LOGO, "Логотип<br>факультета", 150)
+        render_logo(FAC_LOGO, "Логотип<br>факультета", 95)
     st.markdown("")
 
 
 def render_sidebar_header() -> None:
-    """Компактная шапка вверху боковой панели (логотип по центру, текст на всю ширину)."""
-    _, col, _ = st.columns([1, 2, 1])
-    with col:
-        render_logo(UNI_LOGO, "Логотип университета", 90)
+    """Компактная плашка вверху боковой панели: оба логотипа рядом + название."""
+    lcol, rcol = st.columns([1, 1], vertical_alignment="center")
+    with lcol:
+        render_logo(UNI_LOGO, "Логотип университета", 80)
+    with rcol:
+        render_logo(FAC_LOGO, "Логотип факультета", 80)
     st.markdown(
-        f"<div style='font-weight:700; color:#006D77; font-size:0.92rem; line-height:1.25;'>{SERVICE_TITLE}</div>"
-        f"<div style='font-size:0.7rem; color:#5B6B73; margin-top:4px;'>{UNIVERSITY_NAME}</div>"
+        f"<div style='font-weight:700; color:#006D77; font-size:0.9rem; line-height:1.25; margin-top:6px;'>{SERVICE_TITLE}</div>"
+        f"<div style='font-size:0.7rem; color:#5B6B73; margin-top:3px;'>{UNIVERSITY_NAME}</div>"
         f"<div style='font-size:0.68rem; color:#5B6B73; margin-top:2px;'>{FACULTY_NAME} · {DEPARTMENT_NAME}</div>",
         unsafe_allow_html=True,
     )
@@ -326,47 +300,14 @@ with tab1:
     st.caption("Индекс 0–100 — среднее нормализованное отклонение по 5 метаболическим осям.")
 
     st.markdown("")
-    st.subheader("Разбор 4 систем обмена веществ")
+    st.subheader("Разбор 4 метаболических звеньев")
 
-    c = result["criteria"]
+    meta_links = assess_metabolic_links(patient, result, THRESHOLDS)
     cols = st.columns(4)
-    with cols[0]:
-        st.markdown(
-            system_card(
-                "Углеводный обмен",
-                f"Глюкоза: <b>{c['glucose']['value']:g}</b> ммоль/л<br>Порог: {c['glucose']['threshold']}",
-                c["glucose"]["abnormal"],
-            ),
-            unsafe_allow_html=True,
-        )
-    with cols[1]:
-        lipid_abn = c["triglycerides"]["abnormal"] or c["hdl"]["abnormal"]
-        st.markdown(
-            system_card(
-                "Липидный обмен",
-                f"ТГ: <b>{c['triglycerides']['value']:g}</b> ммоль/л<br>ЛПВП: <b>{c['hdl']['value']:g}</b> ммоль/л",
-                lipid_abn,
-            ),
-            unsafe_allow_html=True,
-        )
-    with cols[2]:
-        st.markdown(
-            system_card(
-                "Масса тела",
-                f"ИМТ: <b>{result['bmi']:.1f}</b> кг/м²<br>{result['bmi_category']}",
-                c["bmi"]["abnormal"],
-            ),
-            unsafe_allow_html=True,
-        )
-    with cols[3]:
-        st.markdown(
-            system_card(
-                "Артериальное давление",
-                f"АД: <b>{c['blood_pressure']['value']}</b> мм рт. ст.<br>Порог: {c['blood_pressure']['threshold']}",
-                c["blood_pressure"]["abnormal"],
-            ),
-            unsafe_allow_html=True,
-        )
+    for col, link in zip(cols, meta_links):
+        with col:
+            body = f"<b>{link['value']}</b><br><span style='color:#6B7280;font-size:12px;'>Референс: {link['reference']}</span>"
+            st.markdown(system_card(link["name"], body, link["severity"]), unsafe_allow_html=True)
 
     st.markdown("")
     st.subheader("Лепестковая диаграмма отклонений от нормы")
@@ -392,14 +333,20 @@ with tab1:
 
     st.markdown("")
     st.subheader("Симулятор «Что если?»: прогноз модификации образа жизни")
-    weight_loss = st.slider("Снижение массы тела", 0, 20, 0, step=1, format="%d%%", key="weight_loss")
-    if weight_loss > 0:
+    wl_col, gl_col = st.columns(2)
+    with wl_col:
+        weight_loss = st.slider("Снижение массы тела", 0, 15, 0, step=1, format="%d%%", key="weight_loss")
+    with gl_col:
+        glucose_drop = st.slider("Снижение глюкозы", 0.0, 2.0, 0.0, step=0.1, format="%.1f ммоль/л", key="glucose_drop")
+
+    if weight_loss > 0 or glucose_drop > 0:
         new_weight = patient.weight_kg * (1 - weight_loss / 100.0)
+        new_glucose = max(2.0, patient.glucose_mmol - glucose_drop)
         new_patient = PatientData(
             sex=patient.sex,
             weight_kg=new_weight,
             height_cm=patient.height_cm,
-            glucose_mmol=patient.glucose_mmol,
+            glucose_mmol=new_glucose,
             triglycerides_mmol=patient.triglycerides_mmol,
             hdl_mmol=patient.hdl_mmol,
             systolic_mmhg=patient.systolic_mmhg,
@@ -409,41 +356,42 @@ with tab1:
         new_links = new_result["disturbed_links"]
         new_risk = new_result["risk_level"]
 
-        w1, w2, w3 = st.columns(3)
+        w1, w2, w3, w4 = st.columns(4)
         w1.metric("Масса тела (после)", f"{new_weight:.1f} кг",
                   delta=f"{new_weight - patient.weight_kg:+.1f} кг", delta_color="inverse")
         w2.metric("ИМТ (после)", f"{new_result['bmi']:.1f} кг/м²",
                   delta=f"{new_result['bmi'] - result['bmi']:+.1f}", delta_color="inverse")
-        w3.metric("Нарушено звеньев", f"{new_links} / 5",
+        w3.metric("Глюкоза (после)", f"{new_glucose:.1f} ммоль/л",
+                  delta=f"{new_glucose - patient.glucose_mmol:+.1f}", delta_color="inverse")
+        w4.metric("Нарушено звеньев", f"{new_links} / 5",
                   delta=new_links - links, delta_color="inverse")
 
         if new_risk != risk:
             st.success(f"Категория риска: **{risk}** → **{new_risk}**")
         else:
-            st.info(f"Категория риска не изменилась (**{risk}**): снижения массы на {weight_loss}% "
-                    f"недостаточно для перехода на более низкий уровень.")
+            st.info(f"Категория риска не изменилась (**{risk}**): выбранные изменения "
+                    f"недостаточны для перехода на более низкий уровень.")
     else:
-        st.caption("Подвиньте ползунок, чтобы увидеть, как снижение массы тела повлияет на ИМТ и категорию риска.")
-    st.caption("Симуляция учитывает только изменение ИМТ; глюкоза, липиды и АД считаются неизменными.")
+        st.caption("Подвиньте ползунки, чтобы увидеть, как снижение массы тела и/или глюкозы повлияет на ИМТ и категорию риска.")
+    st.caption("Симуляция учитывает изменение ИМТ и глюкозы; ТГ, ЛПВП и АД считаются неизменными.")
 
     with st.expander("Текстовое заключение"):
         for line in result["conclusions"]:
             st.markdown(f"- {line}")
 
     st.markdown("")
-    st.subheader("Скачать заключение")
-    fmt = st.radio("Формат", ["Markdown (.md)", "Текст (.txt)"], horizontal=True, key="report_format")
-    as_md = fmt.startswith("Markdown")
-    report = build_report(patient, result, int(st.session_state["age"]), as_markdown=as_md)
-    fname = "отчет_метаболический_синдром.md" if as_md else "отчет_метаболический_синдром.txt"
-    mime = "text/markdown" if as_md else "text/plain"
-    st.download_button(
-        "📥 Скачать заключение",
-        data=report.encode("utf-8"),
-        file_name=fname,
-        mime=mime,
-        key="download_report",
-    )
+    st.subheader("Официальное заключение")
+    try:
+        pdf_data = pdf_bytes(patient, result, int(st.session_state["age"]))
+        st.download_button(
+            "📄 Скачать официальный отчет (PDF)",
+            data=pdf_data,
+            file_name="заключение_метаболический_синдром.pdf",
+            mime="application/pdf",
+            key="download_pdf",
+        )
+    except Exception as exc:  # pragma: no cover
+        st.error(f"Не удалось сформировать PDF: {exc}")
 
 # --- Вкладка 2: пакетный скрининг ---
 with tab2:
