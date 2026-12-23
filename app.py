@@ -19,6 +19,14 @@ import streamlit as st
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from core.risk_engine import PatientData, evaluate, load_thresholds  # noqa: E402
+from core.stats_analyzer import (  # noqa: E402
+    CORR_LABELS,
+    METRIC_LABELS,
+    describe_by_risk,
+    enrich_cohort,
+    roc_analysis,
+    spearman_correlation,
+)
 
 THRESHOLDS = load_thresholds()
 
@@ -97,25 +105,38 @@ def radar_scores(patient: PatientData, result: dict) -> dict:
     }
 
 
-def screen_dataframe(df: pd.DataFrame) -> pd.DataFrame:
-    """Прогнать ядро расчёта по всем строкам выборки."""
-    out = df.copy()
-    rows = []
-    for _, r in df.iterrows():
-        res = evaluate(
-            dict(
-                sex=r["sex"], weight_kg=r["weight_kg"], height_cm=r["height_cm"],
-                glucose_mmol=r["glucose_mmol"], triglycerides_mmol=r["triglycerides_mmol"],
-                hdl_mmol=r["hdl_mmol"], systolic_mmhg=r["systolic_mmhg"],
-                diastolic_mmhg=r["diastolic_mmhg"],
-            ),
-            thresholds=THRESHOLDS,
-        )
-        rows.append((res["risk_level"], res["disturbed_links"], res["tyg_index"]))
-    out["risk_level"] = [r[0] for r in rows]
-    out["disturbed_links"] = [r[1] for r in rows]
-    out["tyg_index"] = [r[2] for r in rows]
-    return out
+def build_report(patient: PatientData, result: dict, age: int, as_markdown: bool = True) -> str:
+    """Сформировать текстовый отчёт по индивидуальной оценке (.md или .txt)."""
+    sex_txt = "Мужской" if patient.sex.upper() == "M" else "Женский"
+
+    def header(text: str) -> str:
+        return f"## {text}" if as_markdown else text.upper()
+
+    lines = [
+        "# Отчёт: оценка риска метаболического синдрома" if as_markdown
+        else "ОТЧЁТ: ОЦЕНКА РИСКА МЕТАБОЛИЧЕСКОГО СИНДРОМА",
+        "",
+        header("Параметры пациента"),
+        f"- Пол: {sex_txt}",
+        f"- Возраст: {age} лет",
+        f"- Рост: {patient.height_cm:g} см",
+        f"- Вес: {patient.weight_kg:g} кг",
+        f"- Глюкоза натощак: {patient.glucose_mmol:g} ммоль/л",
+        f"- Триглицериды: {patient.triglycerides_mmol:g} ммоль/л",
+        f"- ЛПВП: {patient.hdl_mmol:g} ммоль/л",
+        f"- АД: {patient.systolic_mmhg:g}/{patient.diastolic_mmhg:g} мм рт. ст.",
+        "",
+        header("Результаты"),
+        f"- ИМТ: {result['bmi']:.1f} кг/м² ({result['bmi_category']})",
+        f"- TyG-индекс: {result['tyg_index']:.2f}",
+        f"- Нарушено звеньев: {result['disturbed_links']} из 5",
+        f"- Интегральный риск: {result['risk_level']}",
+        "",
+        header("Заключение"),
+    ]
+    lines += [f"- {line}" for line in result["conclusions"]]
+    lines += ["", DISCLAIMER if as_markdown else DISCLAIMER.replace("**", "")]
+    return "\n".join(lines)
 
 
 def system_card(title: str, body_html: str, abnormal: bool) -> str:
@@ -175,10 +196,11 @@ st.caption("Экспресс-скрининг за 1 минуту · ядро р
 patient = build_patient()
 result = evaluate(patient, thresholds=THRESHOLDS)
 
-tab1, tab2, tab3 = st.tabs([
+tab1, tab2, tab3, tab4 = st.tabs([
     "⏱️ Экспресс-оценка за 1 минуту",
     "📊 Пакетный скрининг выборки",
     "📚 Методология модели",
+    "🔬 Научная аналитика когорты",
 ])
 
 # --- Вкладка 1: экспресс-оценка ---
@@ -275,6 +297,21 @@ with tab1:
         for line in result["conclusions"]:
             st.markdown(f"- {line}")
 
+    st.markdown("")
+    st.subheader("Скачать заключение")
+    fmt = st.radio("Формат", ["Markdown (.md)", "Текст (.txt)"], horizontal=True, key="report_format")
+    as_md = fmt.startswith("Markdown")
+    report = build_report(patient, result, int(st.session_state["age"]), as_markdown=as_md)
+    fname = "отчет_метаболический_синдром.md" if as_md else "отчет_метаболический_синдром.txt"
+    mime = "text/markdown" if as_md else "text/plain"
+    st.download_button(
+        "📥 Скачать заключение",
+        data=report.encode("utf-8"),
+        file_name=fname,
+        mime=mime,
+        key="download_report",
+    )
+
 # --- Вкладка 2: пакетный скрининг ---
 with tab2:
     st.subheader("Пакетный скрининг выборки")
@@ -310,7 +347,7 @@ with tab2:
         if missing:
             st.error(f"В файле отсутствуют колонки: {', '.join(missing)}")
         else:
-            screened = screen_dataframe(df)
+            screened = enrich_cohort(df)
             n = len(screened)
             met_s = int((screened["disturbed_links"] >= 3).sum())
 
@@ -376,3 +413,86 @@ with tab3:
     )
 
     st.markdown(DISCLAIMER)
+
+# --- Вкладка 4: научная аналитика когорты ---
+with tab4:
+    st.subheader("Научная аналитика когорты")
+
+    cohort_path = Path(__file__).resolve().parent / "data" / "sample_cohort.csv"
+    if not cohort_path.exists():
+        st.warning("Файл data/sample_cohort.csv не найден. Запустите scripts/generate_demo_data.py.")
+    else:
+        cohort = enrich_cohort(pd.read_csv(cohort_path))
+
+        st.markdown("### Описательная статистика по группам риска")
+        stats_df = describe_by_risk(cohort)
+        display = stats_df.copy()
+        display["Медиана (Q25–Q75)"] = display.apply(
+            lambda r: f"{r['median']:.2f} ({r['q25']:.2f}–{r['q75']:.2f})", axis=1
+        )
+        display["Среднее ± SD"] = display.apply(
+            lambda r: f"{r['mean']:.2f} ± {r['sd']:.2f}", axis=1
+        )
+        display = display[["metric", "risk_level", "n", "Медиана (Q25–Q75)", "Среднее ± SD"]]
+        display = display.rename(columns={"metric": "Показатель", "risk_level": "Группа риска", "n": "N"})
+        st.dataframe(display, width="stretch", hide_index=True)
+
+        st.markdown("### Матрица корреляций (Спирмен)")
+        corr = spearman_correlation(cohort)
+        corr_disp = corr.rename(index=CORR_LABELS, columns=CORR_LABELS)
+        heatmap = px.imshow(
+            corr_disp,
+            text_auto=".2f",
+            color_continuous_scale="RdBu_r",
+            zmin=-1.0,
+            zmax=1.0,
+            aspect="auto",
+        )
+        st.plotly_chart(heatmap, width="stretch")
+
+        st.markdown("### ROC-кривая TyG-индекса (выявление высокого риска МС)")
+        roc = roc_analysis(cohort)
+        roc_fig = go.Figure()
+        roc_fig.add_trace(go.Scatter(
+            x=roc["fpr"], y=roc["tpr"], mode="lines",
+            name=f"AUC = {roc['auc']:.3f}",
+            line=dict(width=3, color="#1f77b4"),
+        ))
+        roc_fig.add_trace(go.Scatter(
+            x=[0, 1], y=[0, 1], mode="lines",
+            name="Случайный (AUC = 0.5)",
+            line=dict(dash="dash", color="gray"),
+        ))
+        roc_fig.update_layout(
+            xaxis_title="FPR (1 — специфичность)",
+            yaxis_title="Чувствительность (TPR)",
+            height=420,
+        )
+        st.plotly_chart(roc_fig, width="stretch")
+
+        r1, r2, r3 = st.columns(3)
+        r1.metric("AUC", f"{roc['auc']:.3f}")
+        r2.metric("Чувствительность", f"{roc['sensitivity']:.2f}", help="на оптимальном пороге")
+        r3.metric("Специфичность", f"{roc['specificity']:.2f}", help="на оптимальном пороге")
+        st.caption(
+            f"Оптимальный порог TyG (индекс Юдена): {roc['threshold']:.2f} · "
+            f"высокий риск: {roc['n_pos']} пациентов, остальные: {roc['n_neg']}"
+        )
+
+        st.markdown("### Сравнительные Boxplot по группам риска")
+        metric_choice = st.selectbox(
+            "Показатель для boxplot",
+            options=list(METRIC_LABELS.values()),
+            key="box_metric",
+        )
+        metric_key = [k for k, v in METRIC_LABELS.items() if v == metric_choice][0]
+        box = px.box(
+            cohort,
+            x="risk_level",
+            y=metric_key,
+            color="risk_level",
+            category_orders={"risk_level": RISK_ORDER},
+            color_discrete_map=RISK_COLORS,
+            labels={"risk_level": "Группа риска", metric_key: metric_choice},
+        )
+        st.plotly_chart(box, width="stretch")
