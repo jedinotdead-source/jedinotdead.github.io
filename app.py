@@ -377,7 +377,7 @@ with tab1:
         with _wl:
             _loss = st.slider("Снижение массы тела", 0, 15, 0, step=1, format="%d%%", key="m_weight_loss")
         with _gl:
-            _gdrop = st.slider("Снижение глюкозы", 0.0, 2.0, 0.0, step=0.1, format="%.1f ммоль/л", key="m_glucose_drop")
+            _gdrop = st.slider("Снижение глюкозы натощак, ммоль/л", 0.0, 2.0, 0.0, step=0.1, format="%.1f", key="m_glucose_drop")
         if _loss > 0 or _gdrop > 0:
             _nw = _patient.weight_kg * (1 - _loss / 100.0)
             _nglu = max(2.0, _patient.glucose_mmol - _gdrop)
@@ -500,7 +500,7 @@ with tab2:
     with wl_col:
         weight_loss = st.slider("Снижение массы тела", 0, 15, 0, step=1, format="%d%%", key="weight_loss")
     with gl_col:
-        glucose_drop = st.slider("Снижение глюкозы", 0.0, 2.0, 0.0, step=0.1, format="%.1f ммоль/л", key="glucose_drop")
+        glucose_drop = st.slider("Снижение глюкозы натощак, ммоль/л", 0.0, 2.0, 0.0, step=0.1, format="%.1f", key="glucose_drop")
 
     if weight_loss > 0 or glucose_drop > 0:
         new_weight = patient.weight_kg * (1 - weight_loss / 100.0)
