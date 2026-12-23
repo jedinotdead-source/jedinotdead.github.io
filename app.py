@@ -261,6 +261,11 @@ with tab1:
     for _k, _v in _defaults.items():
         st.session_state.setdefault("m_" + _k, _v)
 
+    def _reset_form():
+        for _k, _v in _defaults.items():
+            st.session_state["m_" + _k] = _v
+        st.session_state["manual_done"] = False
+
     with st.form("manual_form"):
         _ca, _cb = st.columns(2)
         with _ca:
@@ -288,13 +293,7 @@ with tab1:
         with _b1:
             _submitted = st.form_submit_button("🩺 Рассчитать риск метаболического синдрома", type="primary", width="stretch", key="manual_submit")
         with _b2:
-            _reset = st.form_submit_button("↺ Сбросить к средним значениям", width="stretch", key="manual_reset")
-
-    if _reset:
-        for _k, _v in _defaults.items():
-            st.session_state["m_" + _k] = _v
-        st.session_state["manual_done"] = False
-        st.rerun()
+            st.form_submit_button("↺ Сбросить к средним значениям", width="stretch", key="manual_reset", on_click=_reset_form)
 
     if _submitted:
         _patient = PatientData(
