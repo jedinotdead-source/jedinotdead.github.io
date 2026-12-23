@@ -76,8 +76,9 @@ UNI_LOGO = BASE_DIR / "assets" / "logos" / "university_logo.png"
 FAC_LOGO = BASE_DIR / "assets" / "logos" / "faculty_logo.png"
 
 # Названия для шапки (замените на актуальные).
-UNIVERSITY_NAME = "Название университета"
-FACULTY_NAME = "Кафедра / факультет"
+UNIVERSITY_NAME = "Астраханский государственный университет им. В. Н. Татищева"
+FACULTY_NAME = "Агро-биологический факультет"
+DEPARTMENT_NAME = "кафедра фундаментальной биологии и биомедицины"
 SERVICE_TITLE = "Прогностическая модель оценки риска метаболического синдрома"
 SERVICE_SUBTITLE = "Экспресс-скрининг за 1 минуту"
 
@@ -189,7 +190,8 @@ def render_header() -> None:
     with col2:
         st.markdown(
             f"<h1 style='text-align:center; font-size:1.55rem; color:#006D77; margin:0; line-height:1.25;'>{SERVICE_TITLE}</h1>"
-            f"<p style='text-align:center; color:#5B6B73; margin:6px 0 0; font-size:0.95rem;'>{FACULTY_NAME} · {UNIVERSITY_NAME}</p>",
+            f"<p style='text-align:center; color:#5B6B73; margin:6px 0 0; font-size:0.95rem;'>{UNIVERSITY_NAME}</p>"
+            f"<p style='text-align:center; color:#5B6B73; margin:2px 0 0; font-size:0.85rem;'>{FACULTY_NAME} · {DEPARTMENT_NAME}</p>",
             unsafe_allow_html=True,
         )
     with col3:
@@ -205,7 +207,8 @@ def render_sidebar_header() -> None:
     with col2:
         st.markdown(
             f"<div style='font-weight:700; color:#006D77; font-size:0.92rem; line-height:1.25;'>{SERVICE_TITLE}</div>"
-            f"<div style='font-size:0.72rem; color:#5B6B73; margin-top:2px;'>{FACULTY_NAME}</div>",
+            f"<div style='font-size:0.72rem; color:#5B6B73; margin-top:2px;'>{FACULTY_NAME}</div>"
+            f"<div style='font-size:0.68rem; color:#5B6B73; margin-top:1px;'>{DEPARTMENT_NAME}</div>",
             unsafe_allow_html=True,
         )
 
@@ -511,6 +514,7 @@ with tab2:
 # --- Вкладка 3: методология ---
 with tab3:
     st.subheader("Методология модели")
+    st.caption(f"Проект разработан в {UNIVERSITY_NAME}, {FACULTY_NAME}, {DEPARTMENT_NAME}.")
 
     st.markdown(
         """
