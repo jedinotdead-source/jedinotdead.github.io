@@ -240,15 +240,179 @@ st.caption(f"{SERVICE_SUBTITLE} · ядро расчёта v0.1.0 · интер�
 patient = build_patient()
 result = evaluate(patient, thresholds=THRESHOLDS)
 
-tab1, tab2, tab3, tab4 = st.tabs([
-    "⏱️ Экспресс-оценка за 1 минуту",
-    "📊 Пакетный скрининг выборки",
-    "📚 Методология модели",
+tab1, tab2, tab3, tab4, tab5 = st.tabs([
+    "✍️ Ручной ввод и расчет (1 мин)",
+    "🧪 Демо-профили выборки",
+    "📊 Пакетный скрининг (CSV)",
     "🔬 Научная аналитика когорты",
+    "📚 Методология",
 ])
 
-# --- Вкладка 1: экспресс-оценка ---
+# --- Вкладка 1: ручной ввод ---
 with tab1:
+    st.subheader("Ручной ввод показателей")
+    st.caption("Введите данные с бланка анализов и нажмите «Рассчитать риск».")
+
+    _defaults = dict(
+        sex="M", age=45, height_cm=172.0, weight_kg=80.0, waist_cm=0,
+        glucose_mmol=5.2, triglycerides_mmol=1.3, hdl_mmol=1.3,
+        systolic_mmhg=120, diastolic_mmhg=80,
+    )
+    for _k, _v in _defaults.items():
+        st.session_state.setdefault("m_" + _k, _v)
+
+    with st.form("manual_form"):
+        _ca, _cb = st.columns(2)
+        with _ca:
+            st.markdown("##### 1. Общие данные и антропометрия")
+            st.selectbox("Пол", ["M", "F"], key="m_sex",
+                         format_func=lambda x: "Мужской" if x == "M" else "Женский")
+            st.number_input("Возраст, лет", 18, 100, step=1, key="m_age")
+            st.number_input("Рост, см", 120.0, 220.0, step=0.5, key="m_height_cm")
+            st.number_input("Вес, кг", 30.0, 250.0, step=0.5, key="m_weight_kg")
+            st.number_input("Окружность талии, см (опционально)", 0, 200, step=1, key="m_waist_cm")
+            st.markdown("##### 2. Углеводный обмен")
+            st.number_input("Глюкоза натощак, ммоль/л", 1.0, 30.0, step=0.1, key="m_glucose_mmol",
+                            help="Референс 3.3–5.5 ммоль/л")
+        with _cb:
+            st.markdown("##### 3. Липидный профиль")
+            st.number_input("Триглицериды, ммоль/л", 0.2, 12.0, step=0.1, key="m_triglycerides_mmol",
+                            help="Норма < 1.7 ммоль/л")
+            st.number_input("ЛПВП, ммоль/л", 0.2, 3.5, step=0.05, key="m_hdl_mmol",
+                            help="Норма > 1.0 (М) / > 1.3 (Ж) ммоль/л")
+            st.markdown("##### 4. Сосудистое русло")
+            st.number_input("САД, мм рт. ст.", 70, 250, step=1, key="m_systolic_mmhg")
+            st.number_input("ДАД, мм рт. ст.", 40, 150, step=1, key="m_diastolic_mmhg")
+
+        _b1, _b2 = st.columns(2)
+        with _b1:
+            _submitted = st.form_submit_button("🩺 Рассчитать риск метаболического синдрома", type="primary", width="stretch", key="manual_submit")
+        with _b2:
+            _reset = st.form_submit_button("↺ Сбросить к средним значениям", width="stretch", key="manual_reset")
+
+    if _reset:
+        for _k, _v in _defaults.items():
+            st.session_state["m_" + _k] = _v
+        st.session_state["manual_done"] = False
+        st.rerun()
+
+    if _submitted:
+        _patient = PatientData(
+            sex=st.session_state["m_sex"],
+            weight_kg=float(st.session_state["m_weight_kg"]),
+            height_cm=float(st.session_state["m_height_cm"]),
+            glucose_mmol=float(st.session_state["m_glucose_mmol"]),
+            triglycerides_mmol=float(st.session_state["m_triglycerides_mmol"]),
+            hdl_mmol=float(st.session_state["m_hdl_mmol"]),
+            systolic_mmhg=float(st.session_state["m_systolic_mmhg"]),
+            diastolic_mmhg=float(st.session_state["m_diastolic_mmhg"]),
+        )
+        _age = int(st.session_state["m_age"])
+
+        _warnings = []
+        if _patient.glucose_mmol > 15.0:
+            _warnings.append(
+                f"Глюкоза натощак {_patient.glucose_mmol:g} ммоль/л — нереалистично высокое значение "
+                f"(референс 3.3–5.5). Возможно, перепутана запятая: 5.5 вместо 55."
+            )
+        if _patient.triglycerides_mmol > 10.0:
+            _warnings.append(f"Триглицериды {_patient.triglycerides_mmol:g} ммоль/л — проверьте значение (норма < 1.7).")
+        if _patient.hdl_mmol > 3.0:
+            _warnings.append(f"ЛПВП {_patient.hdl_mmol:g} ммоль/л — проверьте значение.")
+        st.session_state["manual_patient"] = _patient
+        st.session_state["manual_age"] = _age
+        st.session_state["manual_warnings"] = _warnings
+        st.session_state["manual_done"] = True
+
+    if st.session_state.get("manual_done"):
+        _patient = st.session_state["manual_patient"]
+        _age = st.session_state["manual_age"]
+        _warnings = st.session_state.get("manual_warnings", [])
+        for _w in _warnings:
+            st.warning(_w)
+
+        _result = evaluate(_patient, thresholds=THRESHOLDS)
+        _scores = radar_scores(_patient, _result)
+        _index = risk_index_100(_scores)
+        _color = RISK_COLORS[_result["risk_level"]]
+
+        st.markdown("---")
+        st.subheader("Результаты расчёта")
+
+        _gcol, _mcol = st.columns([2, 1])
+        with _gcol:
+            _gauge = go.Figure(go.Indicator(
+                mode="gauge+number", value=_index,
+                number={"suffix": " / 100", "font": {"size": 30}},
+                gauge={
+                    "axis": {"range": [0, 100], "tickwidth": 1, "tickcolor": "#5B6B73"},
+                    "bar": {"color": _color}, "bgcolor": "white", "borderwidth": 0,
+                    "steps": [
+                        {"range": [0, 20], "color": "#c8e6c9"},
+                        {"range": [20, 40], "color": "#fff9c4"},
+                        {"range": [40, 60], "color": "#ffe0b2"},
+                        {"range": [60, 100], "color": "#ffcdd2"},
+                    ],
+                    "threshold": {"line": {"color": "#1E293B", "width": 3}, "thickness": 0.75, "value": _index},
+                },
+            ))
+            _gauge.update_layout(height=240, margin=dict(l=30, r=30, t=30, b=10))
+            st.plotly_chart(_gauge, width="stretch")
+        with _mcol:
+            st.metric("TyG-индекс", f"{_result['tyg_index']:.2f}")
+            st.metric("Интегральный риск", _result["risk_level"])
+            st.metric("Нарушено звеньев", f"{_result['disturbed_links']} / 5")
+
+        st.markdown("")
+        st.subheader("Статус метаболических звеньев")
+        _links = assess_metabolic_links(_patient, _result, THRESHOLDS)
+        _cols = st.columns(4)
+        for _col, _link in zip(_cols, _links):
+            with _col:
+                _body = f"<b>{_link['value']}</b><br><span style='color:#6B7280;font-size:12px;'>Референс: {_link['reference']}</span>"
+                st.markdown(system_card(_link["name"], _body, _link["severity"]), unsafe_allow_html=True)
+
+        st.markdown("")
+        st.subheader("Симулятор «Что если?»")
+        _wl, _gl = st.columns(2)
+        with _wl:
+            _loss = st.slider("Снижение массы тела", 0, 15, 0, step=1, format="%d%%", key="m_weight_loss")
+        with _gl:
+            _gdrop = st.slider("Снижение глюкозы", 0.0, 2.0, 0.0, step=0.1, format="%.1f ммоль/л", key="m_glucose_drop")
+        if _loss > 0 or _gdrop > 0:
+            _nw = _patient.weight_kg * (1 - _loss / 100.0)
+            _nglu = max(2.0, _patient.glucose_mmol - _gdrop)
+            _np = PatientData(sex=_patient.sex, weight_kg=_nw, height_cm=_patient.height_cm,
+                              glucose_mmol=_nglu, triglycerides_mmol=_patient.triglycerides_mmol,
+                              hdl_mmol=_patient.hdl_mmol, systolic_mmhg=_patient.systolic_mmhg,
+                              diastolic_mmhg=_patient.diastolic_mmhg)
+            _nr = evaluate(_np, thresholds=THRESHOLDS)
+            _n1, _n2, _n3 = st.columns(3)
+            _n1.metric("ИМТ (после)", f"{_nr['bmi']:.1f} кг/м²", delta=f"{_nr['bmi'] - _result['bmi']:+.1f}", delta_color="inverse")
+            _n2.metric("Глюкоза (после)", f"{_nglu:.1f} ммоль/л", delta=f"{_nglu - _patient.glucose_mmol:+.1f}", delta_color="inverse")
+            _n3.metric("Нарушено звеньев", f"{_nr['disturbed_links']} / 5", delta=_nr["disturbed_links"] - _result["disturbed_links"], delta_color="inverse")
+            if _nr["risk_level"] != _result["risk_level"]:
+                st.success(f"Категория риска: **{_result['risk_level']}** → **{_nr['risk_level']}**")
+            else:
+                st.info(f"Категория риска не изменилась (**{_result['risk_level']}**).")
+        else:
+            st.caption("Подвиньте ползунки, чтобы увидеть эффект коррекции веса/глюкозы.")
+
+        st.markdown("")
+        st.subheader("Официальное заключение")
+        try:
+            _pdf = pdf_bytes(_patient, _result, _age)
+            st.download_button(
+                "📄 Скачать PDF-заключение по введенным данным",
+                data=_pdf, file_name="заключение_метаболический_синдром.pdf",
+                mime="application/pdf", key="download_pdf_manual",
+            )
+        except Exception as _exc:
+            st.error(f"Не удалось сформировать PDF: {_exc}")
+
+
+# --- Вкладка 2: демо-профили ---
+with tab2:
     risk = result["risk_level"]
     links = result["disturbed_links"]
     color = RISK_COLORS[risk]
@@ -393,8 +557,8 @@ with tab1:
     except Exception as exc:  # pragma: no cover
         st.error(f"Не удалось сформировать PDF: {exc}")
 
-# --- Вкладка 2: пакетный скрининг ---
-with tab2:
+# --- Вкладка 3: пакетный скрининг ---
+with tab3:
     st.subheader("Пакетный скрининг выборки")
     st.markdown(
         "Загрузите CSV с колонками `sex, age, height_cm, weight_kg, glucose_mmol, "
@@ -458,9 +622,9 @@ with tab2:
                 width="stretch",
             )
 
-# --- Вкладка 3: методология ---
-with tab3:
-    st.subheader("Методология модели")
+# --- Вкладка 5: методология ---
+with tab5:
+    st.subheader("Методология")
     st.caption(f"Проект разработан в {UNIVERSITY_NAME}, {FACULTY_NAME}, {DEPARTMENT_NAME}.")
 
     st.markdown(
