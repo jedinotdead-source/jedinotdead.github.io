@@ -69,6 +69,18 @@ DISCLAIMER = (
     "квалифицированному специалисту."
 )
 
+# --- Оформление, шапка и логотипы ---
+BASE_DIR = Path(__file__).resolve().parent
+CSS_PATH = BASE_DIR / "assets" / "style.css"
+UNI_LOGO = BASE_DIR / "assets" / "logos" / "university_logo.png"
+FAC_LOGO = BASE_DIR / "assets" / "logos" / "faculty_logo.png"
+
+# Названия для шапки (замените на актуальные).
+UNIVERSITY_NAME = "Название университета"
+FACULTY_NAME = "Кафедра / факультет"
+SERVICE_TITLE = "Прогностическая модель оценки риска метаболического синдрома"
+SERVICE_SUBTITLE = "Экспресс-скрининг за 1 минуту"
+
 
 def build_patient() -> PatientData:
     """Собрать PatientData из состояния боковой панели."""
@@ -140,15 +152,67 @@ def build_report(patient: PatientData, result: dict, age: int, as_markdown: bool
 
 
 def system_card(title: str, body_html: str, abnormal: bool) -> str:
-    """Карточка системы обмена веществ."""
-    color = "#c62828" if abnormal else "#2e7d32"
+    """Карточка системы обмена веществ (стилизация через assets/style.css)."""
+    cls = "ms-card--abnormal" if abnormal else "ms-card--normal"
     icon = "⚠️" if abnormal else "✅"
-    return f"""
-    <div style="border:2px solid {color}; border-radius:12px; padding:14px; min-height:118px; background:#fafafa;">
-        <div style="font-weight:700; color:{color}; font-size:15px;">{icon} {title}</div>
-        <div style="font-size:13px; margin-top:8px; line-height:1.55;">{body_html}</div>
-    </div>
-    """
+    return (
+        f"<div class='ms-card {cls}'>"
+        f"<div class='ms-card--title'>{icon} {title}</div>"
+        f"<div class='ms-card--body'>{body_html}</div>"
+        f"</div>"
+    )
+
+
+def load_css() -> None:
+    """Подключить кастомный CSS из assets/style.css."""
+    if CSS_PATH.exists():
+        st.markdown(f"<style>{CSS_PATH.read_text(encoding='utf-8')}</style>", unsafe_allow_html=True)
+
+
+def render_logo(path: Path, alt: str, width: int = 110) -> None:
+    """Отрисовать логотип либо аккуратную текстовую заглушку, если файла нет."""
+    if path.exists():
+        st.image(str(path), width=width)
+    else:
+        st.markdown(
+            f"<div style='border:1px dashed #006D77; border-radius:10px; padding:14px 8px; "
+            f"text-align:center; color:#006D77; font-size:12px; line-height:1.35;'>{alt}</div>",
+            unsafe_allow_html=True,
+        )
+
+
+def render_header() -> None:
+    """Академическая шапка: логотипы слева/справа, название по центру."""
+    col1, col2, col3 = st.columns([1, 3, 1], vertical_alignment="center")
+    with col1:
+        render_logo(UNI_LOGO, "Логотип<br>университета", 110)
+    with col2:
+        st.markdown(
+            f"<h1 style='text-align:center; font-size:1.55rem; color:#006D77; margin:0; line-height:1.25;'>{SERVICE_TITLE}</h1>"
+            f"<p style='text-align:center; color:#5B6B73; margin:6px 0 0; font-size:0.95rem;'>{FACULTY_NAME} · {UNIVERSITY_NAME}</p>",
+            unsafe_allow_html=True,
+        )
+    with col3:
+        render_logo(FAC_LOGO, "Логотип<br>факультета", 110)
+    st.markdown("")
+
+
+def render_sidebar_header() -> None:
+    """Компактная шапка вверху боковой панели."""
+    col1, col2 = st.columns([1, 2], vertical_alignment="center")
+    with col1:
+        render_logo(UNI_LOGO, "Логотип<br>университета", 64)
+    with col2:
+        st.markdown(
+            f"<div style='font-weight:700; color:#006D77; font-size:0.92rem; line-height:1.25;'>{SERVICE_TITLE}</div>"
+            f"<div style='font-size:0.72rem; color:#5B6B73; margin-top:2px;'>{FACULTY_NAME}</div>",
+            unsafe_allow_html=True,
+        )
+
+
+def risk_index_100(scores: dict) -> float:
+    """Интегральный индекс метаболического риска 0–100 (среднее отклонений)."""
+    return round(sum(scores.values()) / len(scores) * 100, 1)
 
 
 st.set_page_config(
@@ -157,13 +221,17 @@ st.set_page_config(
     layout="wide",
 )
 
+load_css()
+
 # Инициализация состояния параметров.
 for _k, _v in DEFAULTS.items():
     st.session_state.setdefault(_k, _v)
 
 # --- Боковая панель ---
 with st.sidebar:
-    st.title("⚙️ Параметры пациента")
+    render_sidebar_header()
+    st.divider()
+    st.markdown("**Параметры пациента**")
 
     st.caption("Быстрое заполнение для демонстрации:")
     for _i, (_label, _profile) in enumerate(DEMO_PROFILES):
@@ -190,8 +258,8 @@ with st.sidebar:
     st.caption(DISCLAIMER)
 
 # --- Основная область ---
-st.title("🫀 Прогностическая модель оценки риска метаболического синдрома")
-st.caption("Экспресс-скрининг за 1 минуту · ядро расчёта v0.1.0")
+render_header()
+st.caption(f"{SERVICE_SUBTITLE} · ядро расчёта v0.1.0 · интерфейс v1.3.0")
 
 patient = build_patient()
 result = evaluate(patient, thresholds=THRESHOLDS)
@@ -208,6 +276,8 @@ with tab1:
     risk = result["risk_level"]
     links = result["disturbed_links"]
     color = RISK_COLORS[risk]
+    scores = radar_scores(patient, result)
+    index = risk_index_100(scores)
 
     st.markdown(
         f"""
@@ -226,6 +296,32 @@ with tab1:
     m1.metric("Индекс массы тела", f"{result['bmi']:.1f} кг/м²", result["bmi_category"])
     m2.metric("TyG-индекс", f"{result['tyg_index']:.2f}")
     m3.metric("Нарушено звеньев", f"{links} / 5")
+
+    st.markdown("")
+    st.subheader("Интегральный индекс метаболического риска")
+    gauge = go.Figure(
+        go.Indicator(
+            mode="gauge+number",
+            value=index,
+            number={"suffix": " / 100", "font": {"size": 30}},
+            gauge={
+                "axis": {"range": [0, 100], "tickwidth": 1, "tickcolor": "#5B6B73"},
+                "bar": {"color": color},
+                "bgcolor": "white",
+                "borderwidth": 0,
+                "steps": [
+                    {"range": [0, 20], "color": "#c8e6c9"},
+                    {"range": [20, 40], "color": "#fff9c4"},
+                    {"range": [40, 60], "color": "#ffe0b2"},
+                    {"range": [60, 100], "color": "#ffcdd2"},
+                ],
+                "threshold": {"line": {"color": "#1F2937", "width": 3}, "thickness": 0.75, "value": index},
+            },
+        )
+    )
+    gauge.update_layout(height=260, margin=dict(l=30, r=30, t=30, b=10))
+    st.plotly_chart(gauge, width="stretch")
+    st.caption("Индекс 0–100 — среднее нормализованное отклонение по 5 метаболическим осям.")
 
     st.markdown("")
     st.subheader("Разбор 4 систем обмена веществ")
@@ -273,7 +369,6 @@ with tab1:
     st.markdown("")
     st.subheader("Лепестковая диаграмма отклонений от нормы")
 
-    scores = radar_scores(patient, result)
     labels = list(scores.keys())
     values = list(scores.values())
     radar = go.Figure(
@@ -292,6 +387,42 @@ with tab1:
         margin=dict(l=70, r=70, t=40, b=40),
     )
     st.plotly_chart(radar, width="stretch")
+
+    st.markdown("")
+    st.subheader("Симулятор «Что если?»: прогноз модификации образа жизни")
+    weight_loss = st.slider("Снижение массы тела", 0, 20, 0, step=1, format="%d%%", key="weight_loss")
+    if weight_loss > 0:
+        new_weight = patient.weight_kg * (1 - weight_loss / 100.0)
+        new_patient = PatientData(
+            sex=patient.sex,
+            weight_kg=new_weight,
+            height_cm=patient.height_cm,
+            glucose_mmol=patient.glucose_mmol,
+            triglycerides_mmol=patient.triglycerides_mmol,
+            hdl_mmol=patient.hdl_mmol,
+            systolic_mmhg=patient.systolic_mmhg,
+            diastolic_mmhg=patient.diastolic_mmhg,
+        )
+        new_result = evaluate(new_patient, thresholds=THRESHOLDS)
+        new_links = new_result["disturbed_links"]
+        new_risk = new_result["risk_level"]
+
+        w1, w2, w3 = st.columns(3)
+        w1.metric("Масса тела (после)", f"{new_weight:.1f} кг",
+                  delta=f"{new_weight - patient.weight_kg:+.1f} кг", delta_color="inverse")
+        w2.metric("ИМТ (после)", f"{new_result['bmi']:.1f} кг/м²",
+                  delta=f"{new_result['bmi'] - result['bmi']:+.1f}", delta_color="inverse")
+        w3.metric("Нарушено звеньев", f"{new_links} / 5",
+                  delta=new_links - links, delta_color="inverse")
+
+        if new_risk != risk:
+            st.success(f"Категория риска: **{risk}** → **{new_risk}**")
+        else:
+            st.info(f"Категория риска не изменилась (**{risk}**): снижения массы на {weight_loss}% "
+                    f"недостаточно для перехода на более низкий уровень.")
+    else:
+        st.caption("Подвиньте ползунок, чтобы увидеть, как снижение массы тела повлияет на ИМТ и категорию риска.")
+    st.caption("Симуляция учитывает только изменение ИМТ; глюкоза, липиды и АД считаются неизменными.")
 
     with st.expander("Текстовое заключение"):
         for line in result["conclusions"]:
