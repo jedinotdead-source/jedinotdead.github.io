@@ -30,23 +30,29 @@ assets/                         — стили (style.css) и логотипы (
 tests/                          — модульные тесты
 ```
 
-## Установка и запуск
+## Установка и запуск в браузере
+
+### Вариант 1. Мгновенный запуск в браузере без Python (офлайн-версия)
+Просто дважды кликните по файлу [`demo.html`](demo.html) (или перетащите его в окно Chrome / Edge / Firefox).
+Автономная страница включает Parallax-интерфейс, 6 демо-профилей, ручной ввод (включая окружность талии), симулятор «Что если?», сводную аналитику когорты и печать в PDF.
+
+### Вариант 2. Полная версия (Streamlit + пакетный CSV + ReportLab PDF)
 ```powershell
 python -m venv venv
 venv\Scripts\activate          # Windows (в CMD: venv\Scripts\activate)
 pip install -r requirements.txt
 ```
 
-Запуск приложения:
+Запуск в один клик (Windows): дважды кликните `run_app.bat` — сервер запустится и сам откроет браузер.
+
+Либо из терминала:
 ```powershell
-streamlit run app.py
+streamlit run app.py --server.port 8511
 ```
 
-> Если порт 8501 занят (на некоторых машинах его резервирует системный процесс),
-> укажите другой порт:
-> ```powershell
-> streamlit run app.py --server.port 8511
-> ```
+### Вариант 3. Публичная ссылка в интернете (для презентации и QR-кода)
+- **Streamlit Community Cloud (бесплатно):** загрузите репозиторий на GitHub → зайдите на [share.streamlit.io](https://share.streamlit.io) → выберите репозиторий и файл `app.py`. Через ~2 минуты получите постоянную ссылку вида `https://ваш-проект.streamlit.app`.
+- **GitHub Pages:** включите Pages в настройках репозитория на GitHub (ветка `main`), и `demo.html` откроется по адресу `https://<логин>.github.io/<репозиторий>/demo.html`.
 
 Тесты:
 ```powershell

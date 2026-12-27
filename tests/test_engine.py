@@ -165,3 +165,41 @@ def test_assess_metabolic_links():
     r2 = evaluate(normal, thresholds=THRESHOLDS)
     links2 = assess_metabolic_links(normal, r2, THRESHOLDS)
     assert [l["severity"] for l in links2] == [0, 0, 0, 0]
+
+
+def test_waist_circumference_overrides_bmi_criterion():
+    # Нормальный ИМТ (~23.1), но окружность талии выше порога для мужчин (>= 94 см).
+    p = PatientData(
+        sex="M",
+        weight_kg=75.0,
+        height_cm=180.0,
+        glucose_mmol=5.0,
+        triglycerides_mmol=1.2,
+        hdl_mmol=1.3,
+        systolic_mmhg=120,
+        diastolic_mmhg=78,
+        waist_cm=98.0,
+    )
+    res = evaluate(p, thresholds=THRESHOLDS)
+    assert res["obesity_method"] == "waist"
+    assert res["waist_cm"] == pytest.approx(98.0)
+    assert res["criteria"]["bmi"]["abnormal"] is True
+    assert res["disturbed_links"] == 1
+    assert res["risk_level"] == "Умеренный"
+    links = assess_metabolic_links(p, res, THRESHOLDS)
+    assert links[2]["severity"] == 1
+
+
+def test_additional_indices_and_validation():
+    p = _case("M", 78, 178, 5.0, 1.5, 1.2, 120, 78)
+    res = evaluate(p, thresholds=THRESHOLDS)
+    assert res["tg_hdl_ratio"] == pytest.approx(1.5 / 1.2)
+    assert res["map_mmhg"] == pytest.approx((120 + 2 * 78) / 3.0, abs=0.1)
+    assert res["pulse_pressure_mmhg"] == pytest.approx(42.0)
+    assert 0.0 <= res["continuous_risk_index"] <= 100.0
+
+    with pytest.raises(ValueError):
+        calculate_tyg(0.0, 5.0)
+    with pytest.raises(ValueError):
+        calculate_tyg(1.5, -1.0)
+

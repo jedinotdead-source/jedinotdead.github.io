@@ -1,5 +1,5 @@
 /* =========================================================================
-   MedTech-стиль: светлая клиническая тема сервиса.
+   MedTech-стиль: светлая клиническая тема сервиса + Parallax и анимации.
    Основной акцент — глубокий медицинский бирюзовый #006D77.
    ========================================================================= */
 
@@ -11,29 +11,147 @@ header[data-testid="stHeader"] { background: transparent; }
 
 /* Общий фон и максимальная ширина контента */
 .stApp {
-    background-color: #F4F7F9;
+    background: radial-gradient(circle at 10% 0%, #E6F4F5 0%, #F4F7F9 42%, #EEF3F7 100%);
 }
 .block-container {
     max-width: 1240px;
-    padding-top: 1.4rem;
+    padding-top: 1.2rem;
 }
 
 h1, h2, h3, h4 {
     color: #006D77;
 }
 
+/* =========================================================================
+   Parallax Hero-шапка (многослойная глубина + SVG пульсовая волна)
+   ========================================================================= */
+.ms-parallax-hero {
+    position: relative;
+    overflow: clip;
+    border-radius: 20px;
+    padding: 26px 28px;
+    margin-bottom: 18px;
+    background: linear-gradient(135deg, #004E56 0%, #006D77 52%, #198B96 100%);
+    box-shadow: 0 14px 34px rgba(0, 109, 119, 0.18);
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    color: #FFFFFF;
+}
+
+.ms-parallax-layer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+}
+
+.ms-parallax-layer--grid {
+    background-image:
+        radial-gradient(rgba(255, 255, 255, 0.14) 1px, transparent 1px);
+    background-size: 22px 22px;
+    opacity: 0.55;
+}
+
+.ms-parallax-layer--orbs::before,
+.ms-parallax-layer--orbs::after {
+    content: "";
+    position: absolute;
+    border-radius: 999px;
+    filter: blur(2px);
+}
+
+.ms-parallax-layer--orbs::before {
+    width: 240px;
+    height: 240px;
+    top: -80px;
+    right: -40px;
+    background: radial-gradient(circle, rgba(131, 224, 232, 0.36) 0%, rgba(131, 224, 232, 0) 70%);
+}
+
+.ms-parallax-layer--orbs::after {
+    width: 190px;
+    height: 190px;
+    bottom: -75px;
+    left: 12%;
+    background: radial-gradient(circle, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0) 70%);
+}
+
+.ms-parallax-wave {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 54px;
+    opacity: 0.22;
+    pointer-events: none;
+}
+
+.ms-hero-content {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 8px;
+}
+
+.ms-hero-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 14px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.16);
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    backdrop-filter: blur(8px);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.4px;
+    color: #E6FAF9;
+}
+
+.ms-pulse-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #64FFDA;
+    box-shadow: 0 0 0 0 rgba(100, 255, 218, 0.7);
+}
+
+.ms-hero-title {
+    margin: 2px 0 0;
+    font-size: 1.55rem;
+    font-weight: 800;
+    line-height: 1.25;
+    color: #FFFFFF;
+    text-shadow: 0 2px 10px rgba(0, 0, 0, 0.15);
+}
+
+.ms-hero-sub {
+    margin: 0;
+    font-size: 0.92rem;
+    color: rgba(255, 255, 255, 0.9);
+}
+
+.ms-hero-dept {
+    margin: 0;
+    font-size: 0.8rem;
+    color: rgba(230, 250, 249, 0.8);
+}
+
 /* ---- Карточки 4 метаболических звеньев ---- */
 .ms-card {
-    background: #FFFFFF;
-    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.92);
+    backdrop-filter: blur(6px);
+    border-radius: 14px;
     padding: 16px 18px;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
     border-left: 5px solid #2e7d32;
-    min-height: 122px;
-    transition: box-shadow 0.15s ease;
+    min-height: 126px;
+    transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease;
 }
 .ms-card:hover {
-    box-shadow: 0 6px 18px rgba(0, 109, 119, 0.14);
+    transform: translateY(-4px);
+    box-shadow: 0 12px 24px rgba(0, 109, 119, 0.16);
 }
 .ms-card--sev0 { border-left-color: #2e7d32; }   /* норма — зелёный */
 .ms-card--sev1 { border-left-color: #f9a825; }   /* погранично — янтарный */
@@ -52,6 +170,20 @@ h1, h2, h3, h4 {
     color: #374151;
 }
 
+/* ---- Баннер интегрального риска ---- */
+.ms-risk-banner {
+    padding: 22px;
+    border-radius: 16px;
+    text-align: center;
+    color: #FFFFFF;
+    box-shadow: 0 10px 26px rgba(15, 23, 42, 0.14);
+    transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+.ms-risk-banner:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 14px 30px rgba(15, 23, 42, 0.18);
+}
+
 /* ---- Кнопки (демо-профили и др.) ---- */
 .stButton > button {
     border-radius: 10px;
@@ -59,22 +191,129 @@ h1, h2, h3, h4 {
     background: #FFFFFF;
     color: #006D77;
     font-weight: 600;
-    transition: all 0.15s ease;
+    transition: transform 0.16s ease, border-color 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease;
 }
 .stButton > button:hover {
     border-color: #006D77;
     background: #E0F2F1;
     color: #006D77;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 10px rgba(0, 109, 119, 0.12);
 }
 
 /* ---- Вкладки навигации ---- */
 .stTabs button[data-baseweb="tab"] {
     color: #006D77;
     font-weight: 600;
+    transition: color 0.15s ease;
 }
 .stTabs button[data-baseweb="tab"][aria-selected="true"] {
     color: #006D77;
 }
 .stTabs [data-baseweb="tab-highlight"] {
     background-color: #006D77;
+}
+
+/* ---- Метрики Streamlit ---- */
+[data-testid="stMetric"] {
+    background: rgba(255, 255, 255, 0.88);
+    border: 1px solid #E2ECEE;
+    border-radius: 12px;
+    padding: 12px 14px;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+[data-testid="stMetric"]:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 16px rgba(0, 109, 119, 0.10);
+}
+
+/* =========================================================================
+   Анимации и Scroll-Driven Parallax (с уважением prefers-reduced-motion)
+   ========================================================================= */
+@media (prefers-reduced-motion: no-preference) {
+    @keyframes ms-fade-up {
+        from {
+            opacity: 0;
+            transform: translateY(14px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+
+    @keyframes ms-pulse-ring {
+        0% { box-shadow: 0 0 0 0 rgba(100, 255, 218, 0.65); }
+        70% { box-shadow: 0 0 0 8px rgba(100, 255, 218, 0); }
+        100% { box-shadow: 0 0 0 0 rgba(100, 255, 218, 0); }
+    }
+
+    @keyframes ms-float-slow {
+        0%, 100% { transform: translateY(0px) translateX(0px); }
+        50% { transform: translateY(-6px) translateX(4px); }
+    }
+
+    .ms-pulse-dot {
+        animation: ms-pulse-ring 2.2s infinite;
+    }
+
+    .ms-parallax-layer--orbs {
+        animation: ms-float-slow 8s ease-in-out infinite;
+    }
+
+    .ms-enter {
+        animation: ms-fade-up 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    /* Нативный CSS Scroll-Driven Parallax & Scroll Reveal */
+    @supports ((animation-timeline: view()) and (animation-range: entry)) {
+        @keyframes ms-parallax-shift {
+            from {
+                transform: translateY(calc(var(--parallax-offset, 30px) * -0.35));
+            }
+            to {
+                transform: translateY(var(--parallax-offset, 30px));
+            }
+        }
+
+        @keyframes ms-scroll-reveal {
+            from {
+                opacity: 0;
+                transform: translateY(22px) scale(0.985);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        .ms-parallax-hero {
+            view-timeline: --ms-hero;
+        }
+
+        .ms-parallax-layer--grid {
+            --parallax-offset: 28px;
+            animation: ms-parallax-shift linear both;
+            animation-timeline: --ms-hero;
+        }
+
+        .ms-parallax-layer--orbs {
+            --parallax-offset: 48px;
+            animation: ms-parallax-shift linear both;
+            animation-timeline: --ms-hero;
+        }
+
+        .ms-parallax-wave {
+            --parallax-offset: 16px;
+            animation: ms-parallax-shift linear both;
+            animation-timeline: --ms-hero;
+        }
+
+        .ms-scroll-reveal {
+            animation: ms-scroll-reveal linear both;
+            animation-timeline: view();
+            animation-range: entry 0% entry 32%;
+        }
+    }
 }

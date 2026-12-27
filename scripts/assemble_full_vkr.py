@@ -197,6 +197,7 @@ def write_table(doc, rows: list[str]) -> None:
     if not data:
         return
     ncols = max(len(r) for r in data)
+    font_sz = 10.5 if ncols >= 6 else TABLE_SIZE
     table = doc.add_table(rows=len(data), cols=ncols)
     table.style = "Table Grid"
     table.alignment = WD_TABLE_ALIGNMENT.CENTER
@@ -211,7 +212,7 @@ def write_table(doc, rows: list[str]) -> None:
             p.paragraph_format.space_before = Pt(2)
             p.paragraph_format.space_after = Pt(2)
             txt = row[ci] if ci < len(row) else ""
-            add_rich(p, txt, TABLE_SIZE, bold=(ri == 0))
+            add_rich(p, txt, font_sz, bold=(ri == 0))
 
 
 def write_figure(doc, num: str, caption: str) -> None:
@@ -311,47 +312,50 @@ def setup_page_numbering(doc) -> None:
 
 def write_title_page(doc) -> None:
     def cpar(text: str = "", bold: bool = False, size: int = BODY_SIZE,
-             align=WD_ALIGN_PARAGRAPH.CENTER, before: int = 0, after: int = 0) -> None:
+             align=WD_ALIGN_PARAGRAPH.CENTER, before: int = 0, after: int = 0,
+             spacing: float = 1.25) -> None:
         p = doc.add_paragraph()
         p.alignment = align
-        p.paragraph_format.line_spacing = 1.5
+        p.paragraph_format.line_spacing = spacing
         p.paragraph_format.first_line_indent = Cm(0)
         p.paragraph_format.space_before = Pt(before)
         p.paragraph_format.space_after = Pt(after)
         if text:
             _style_run(p.add_run(text), size, bold)
 
-    cpar("Министерство науки и высшего образования РФ")
-    cpar("ФГБОУ ВО «Астраханский государственный университет имени В. Н. Татищева»")
-    cpar("Факультет [Указать название факультета]")
-    cpar("Кафедра [Указать название кафедры]")
-    cpar(""); cpar("")
-    cpar("Допущен к защите", align=WD_ALIGN_PARAGRAPH.RIGHT)
-    cpar("Заведующий кафедрой ______________", align=WD_ALIGN_PARAGRAPH.RIGHT)
-    cpar(""); cpar("")
-    cpar("ВЫПУСКНАЯ КВАЛИФИКАЦИОННАЯ РАБОТА", bold=True, size=16)
-    cpar("(бакалаврская работа)", bold=True)
-    cpar("")
+    cpar("МИНИСТЕРСТВО НАУКИ И ВЫСШЕГО ОБРАЗОВАНИЯ РОССИЙСКОЙ ФЕДЕРАЦИИ", size=12)
+    cpar("ФЕДЕРАЛЬНОЕ ГОСУДАРСТВЕННОЕ БЮДЖЕТНОЕ ОБРАЗОВАТЕЛЬНОЕ УЧРЕЖДЕНИЕ ВЫСШЕГО ОБРАЗОВАНИЯ "
+         "«АСТРАХАНСКИЙ ГОСУДАРСТВЕННЫЙ УНИВЕРСИТЕТ ИМ. В. Н. ТАТИЩЕВА»", bold=True, size=13)
+    cpar("Агро-биологический факультет", bold=True, before=6)
+    cpar("Кафедра фундаментальной биологии и биомедицины", bold=True)
+    cpar("Заочная форма обучения", after=18)
+    cpar("ВЫПУСКНАЯ КВАЛИФИКАЦИОННАЯ РАБОТА БАКАЛАВРА", bold=True, size=15, before=8, after=6)
     cpar("ПРОГНОСТИЧЕСКАЯ МОДЕЛЬ ОЦЕНКИ РИСКА РАЗВИТИЯ МЕТАБОЛИЧЕСКОГО "
-         "СИНДРОМА НА ОСНОВЕ АНАЛИЗА БИОХИМИЧЕСКОГО ПРОФИЛЯ КРОВИ", bold=True)
-    cpar(""); cpar("")
+         "СИНДРОМА НА ОСНОВЕ АНАЛИЗА БИОХИМИЧЕСКОГО ПРОФИЛЯ КРОВИ", bold=True, after=10)
     cpar("Направление подготовки 06.03.01 Биология")
-    cpar("Профиль «Биомедицина и генетика»")
-    cpar("Форма обучения: заочная")
-    cpar(""); cpar(""); cpar("")
+    cpar("Направленность (профиль) «Биомедицина и генетика»", after=18)
 
-    def sign(text: str) -> None:
+    def sign(text: str, highlight_bracket: bool = True) -> None:
         p = doc.add_paragraph()
         p.alignment = WD_ALIGN_PARAGRAPH.LEFT
-        p.paragraph_format.left_indent = Cm(9)
-        p.paragraph_format.line_spacing = 1.5
+        p.paragraph_format.left_indent = Cm(8.5)
+        p.paragraph_format.line_spacing = 1.25
         p.paragraph_format.first_line_indent = Cm(0)
-        _style_run(p.add_run(text), BODY_SIZE, False)
+        p.paragraph_format.space_before = Pt(0)
+        p.paragraph_format.space_after = Pt(2)
+        if highlight_bracket:
+            add_rich(p, text, BODY_SIZE)
+        else:
+            _style_run(p.add_run(text), BODY_SIZE, False)
 
-    sign("Выполнил: студент [Номер группы] группы А.С. Абишев")
-    sign("Научный руководитель: [учёная степень, звание, И.О. Фамилия]")
-    cpar(""); cpar("")
-    cpar("Астрахань – 2027")
+    sign("Выполнил: Абишев Аскар Самиголлаевич")
+    sign("Группа ВБЛ-51")
+    sign("Научный руководитель: [учёная степень, учёное звание] Трясучев Андрей Валерьевич")
+    sign("Нормоконтролёр: ______________")
+    sign("Допущен к защите «___» __________ 2027 г.")
+    sign("Заведующий кафедрой ______________")
+    cpar("", after=10)
+    cpar("Астрахань – 2027", bold=True)
 
 
 def add_toc_field(paragraph) -> None:

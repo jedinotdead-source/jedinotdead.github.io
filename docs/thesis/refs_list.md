@@ -20,9 +20,9 @@
 
 9. (Мамедов и др., 1999) Мамедов, М. Н. Взаимосвязь абдоминального типа ожирения и синдрома инсулинорезистентности у больных артериальной гипертонией / М. Н. Мамедов, Н. В. Перова, В. А. Метельская, Р. Г. Оганов // Кардиология. – 1999. – Т. 39, № 9. – С. 18–22.
 
-10. (Мамедов, Оганов, 2005) Мамедов, М. Н. Необходимо ли определение инсулинорезистентности для диагностики метаболического синдрома в клинической практике? / М. Н. Мамедов, Р. Г. Оганов // Кардиология. – 2005. – № 4. – С. 92–97.
+10. (Мамедов, Оганов, 2005б) Мамедов, М. Н. Необходимо ли определение инсулинорезистентности для диагностики метаболического синдрома в клинической практике? / М. Н. Мамедов, Р. Г. Оганов // Кардиология. – 2005б. – № 4. – С. 92–97.
 
-11. (Мамедов, Оганов, 2005) Мамедов, М. Н. Метаболический синдром в реальных клинико-амбулаторных условиях: принципы диагностики и лечения / М. Н. Мамедов, Р. Г. Оганов // Профилактика заболеваний и укрепление здоровья. – 2005. – № 6. – С. 9–14.
+11. (Мамедов, Оганов, 2005а) Мамедов, М. Н. Метаболический синдром в реальных клинико-амбулаторных условиях: принципы диагностики и лечения / М. Н. Мамедов, Р. Г. Оганов // Профилактика заболеваний и укрепление здоровья. – 2005а. – № 6. – С. 9–14.
 
 12. (Мельниченко и др., 2026) Мельниченко, Г. А. Согласительные междисциплинарные позиции наблюдательного комитета по метаболическому синдрому / Г. А. Мельниченко [и др.] // Российский кардиологический журнал. – 2026. – Т. 31, № 10S. – Ст. 7130.
 
@@ -57,6 +57,8 @@
 1. (Alberti, Zimmet, 1998) Alberti, K. G. M. M. Definition, diagnosis and classification of diabetes mellitus and its complications. Part 1: diagnosis and classification of diabetes mellitus: provisional report of a WHO consultation / K. G. M. M. Alberti, P. Z. Zimmet // Diabetic Medicine. – 1998. – Vol. 15, № 7. – P. 539–553.
 
 2. (Alberti et al., 2005) Alberti, K. G. M. M. The metabolic syndrome — a new worldwide definition / K. G. M. M. Alberti, P. Zimmet, J. Shaw // The Lancet. – 2005. – Vol. 366, № 9491. – P. 1059–1062.
+
+3. (Alberti et al., 2009) Alberti, K. G. M. M. Harmonizing the metabolic syndrome: a joint interim statement of the International Diabetes Federation Task Force on Epidemiology and Prevention; National Heart, Lung, and Blood Institute; American Heart Association; World Heart Federation; International Atherosclerosis Society; and International Association for the Study of Obesity / K. G. M. M. Alberti, R. H. Eckel, S. M. Grundy [et al.] // Circulation. – 2009. – Vol. 120, № 16. – P. 1640–1645.
 
 3. (da Silva et al., 2019) da Silva, A. Triglyceride-glucose index is associated with symptomatic coronary artery disease in patients in secondary care / A. da Silva, A. P. S. Caldas, H. H. M. Hermsdorff [et al.] // Cardiovascular Diabetology. – 2019. – Vol. 18, № 1. – Art. 89.
 

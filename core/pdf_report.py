@@ -49,10 +49,12 @@ _FONT_PATHS = {
     "Arial": (
         "C:/Windows/Fonts/arial.ttf",
         "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+        "/System/Library/Fonts/Supplemental/Arial.ttf",
     ),
     "Arial-Bold": (
         "C:/Windows/Fonts/arialbd.ttf",
         "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+        "/System/Library/Fonts/Supplemental/Arial Bold.ttf",
     ),
 }
 _registered = False
@@ -121,8 +123,10 @@ def build_pdf(patient, result, age, output) -> None:
     _register_fonts()
     thresholds = load_thresholds()
     S = _styles()
-    sex_txt = "Мужской" if patient.sex.upper() == "M" else "Женский"
-    hdl_thr = thresholds["hdl_mmol_male"] if patient.sex.upper() == "M" else thresholds["hdl_mmol_female"]
+    sex_norm = patient.sex.strip().upper()
+    sex_txt = "Мужской" if sex_norm == "M" else "Женский"
+    hdl_thr = thresholds["hdl_mmol_male"] if sex_norm == "M" else thresholds["hdl_mmol_female"]
+    waist_thr = thresholds.get("waist_cm_male", 94.0) if sex_norm == "M" else thresholds.get("waist_cm_female", 80.0)
 
     doc = SimpleDocTemplate(
         output,
@@ -167,7 +171,9 @@ def build_pdf(patient, result, age, output) -> None:
         [_P("Рост", S["cellb"]), _P(f"{patient.height_cm:g} см", S["cell"])],
         [_P("Масса тела", S["cellb"]), _P(f"{patient.weight_kg:g} кг", S["cell"])],
     ]
-    pat_tbl = Table(pat, colWidths=[40 * mm, 70 * mm])
+    if result.get("waist_cm"):
+        pat.append([_P("Окружность талии", S["cellb"]), _P(f"{result['waist_cm']:g} см", S["cell"])])
+    pat_tbl = Table(pat, colWidths=[45 * mm, 70 * mm])
     pat_tbl.setStyle(TableStyle([
         ("VALIGN", (0, 0), (-1, -1), "TOP"),
         ("TOPPADDING", (0, 0), (-1, -1), 2),
@@ -175,16 +181,32 @@ def build_pdf(patient, result, age, output) -> None:
     ]))
     story.append(pat_tbl)
 
-    # --- Биохимические показатели ---
-    story.append(_P("Биохимические показатели", S["h2"]))
+    # --- Биохимические и клинические показатели ---
+    story.append(_P("Биохимические и клинические показатели", S["h2"]))
     ind_rows = [
         [_P("Показатель", S["cellb"]), _P("Значение", S["cellb"]), _P("Референс", S["cellb"])],
-        [_P("Глюкоза натощак", S["cell"]), _P(f"{patient.glucose_mmol:g} ммоль/л", S["cell"]), _P("< 5.6 ммоль/л", S["cell"])],
-        [_P("Триглицериды", S["cell"]), _P(f"{patient.triglycerides_mmol:g} ммоль/л", S["cell"]), _P("< 1.7 ммоль/л", S["cell"])],
+        [_P("Глюкоза натощак", S["cell"]), _P(f"{patient.glucose_mmol:g} ммоль/л", S["cell"]), _P(f"< {thresholds['glucose_fasting_mmol']:g} ммоль/л", S["cell"])],
+        [_P("Триглицериды", S["cell"]), _P(f"{patient.triglycerides_mmol:g} ммоль/л", S["cell"]), _P(f"< {thresholds['triglycerides_mmol']:g} ммоль/л", S["cell"])],
         [_P("Холестерин ЛПВП", S["cell"]), _P(f"{patient.hdl_mmol:g} ммоль/л", S["cell"]), _P(f">= {hdl_thr:g} ммоль/л", S["cell"])],
-        [_P("ИМТ", S["cell"]), _P(f"{result['bmi']:.1f} кг/м²", S["cell"]), _P("18.5–24.9 кг/м²", S["cell"])],
-        [_P("Артериальное давление", S["cell"]), _P(f"{patient.systolic_mmhg:g}/{patient.diastolic_mmhg:g}", S["cell"]), _P("< 130/85 мм рт. ст.", S["cell"])],
+        [_P("ИМТ", S["cell"]), _P(f"{result['bmi']:.1f} кг/м²", S["cell"]), _P(f"< {thresholds['bmi_overweight']:g} кг/м²", S["cell"])],
     ]
+    if result.get("waist_cm"):
+        ind_rows.append([
+            _P("Окружность талии", S["cell"]),
+            _P(f"{result['waist_cm']:g} см", S["cell"]),
+            _P(f"< {waist_thr:g} см ({'М' if sex_norm == 'M' else 'Ж'})", S["cell"]),
+        ])
+    ind_rows.append([
+        _P("Артериальное давление", S["cell"]),
+        _P(f"{patient.systolic_mmhg:g}/{patient.diastolic_mmhg:g}", S["cell"]),
+        _P(f"< {thresholds['systolic_mmhg']:g}/{thresholds['diastolic_mmhg']:g} мм рт. ст.", S["cell"]),
+    ])
+    if "tg_hdl_ratio" in result:
+        ind_rows.append([
+            _P("Отношение ТГ/ЛПВП", S["cell"]),
+            _P(f"{result['tg_hdl_ratio']:.2f}", S["cell"]),
+            _P("< 1.75 (ориентир ИР)", S["cell"]),
+        ])
     ind_tbl = Table(ind_rows, colWidths=[62 * mm, 55 * mm, 59 * mm])
     ind_tbl.setStyle(TableStyle([
         ("BACKGROUND", (0, 0), (-1, 0), LIGHT),
@@ -198,6 +220,8 @@ def build_pdf(patient, result, age, output) -> None:
     # --- Интегральная оценка ---
     story.append(_P("Интегральная оценка", S["h2"]))
     story.append(_P(f"TyG-индекс: <b>{result['tyg_index']:.2f}</b>", S["body"]))
+    if "continuous_risk_index" in result:
+        story.append(_P(f"Индекс метаболической тяжести: <b>{result['continuous_risk_index']:.1f} / 100</b>", S["body"]))
     story.append(_P(f"Нарушено метаболических звеньев: <b>{result['disturbed_links']} из 5</b>", S["body"]))
     story.append(_P(f"Интегральный риск: <b>{result['risk_level']}</b>", S["body"]))
 
