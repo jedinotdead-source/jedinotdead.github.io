@@ -139,7 +139,7 @@ def render_header() -> None:
     """Многослойная Parallax-шапка сервиса с логотипами вуза и факультета."""
     col1, col2, col3 = st.columns([1, 5, 1], vertical_alignment="center")
     with col1:
-        render_logo(UNI_LOGO, "Логотип<br>университета", 92)
+        render_logo(UNI_LOGO, "Логотип<br>университета", 124)
     with col2:
         st.markdown(
             f"""
@@ -164,7 +164,7 @@ def render_header() -> None:
             unsafe_allow_html=True,
         )
     with col3:
-        render_logo(FAC_LOGO, "Логотип<br>факультета", 92)
+        render_logo(FAC_LOGO, "Логотип<br>факультета", 124)
 
 
 def render_sidebar_header() -> None:
