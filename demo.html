@@ -11,7 +11,11 @@
       --teal-500: #1b8f9a;
       --teal-100: #e0f2f1;
       --bg: #f4f7f9;
+      --bg-grad: radial-gradient(circle at 12% 0%, #e4f3f4 0%, #f4f7f9 45%, #edf2f6 100%);
       --surface: rgba(255, 255, 255, 0.92);
+      --card-solid: #ffffff;
+      --input-bg: #fbfdfe;
+      --input-border: #b6c8cc;
       --text: #1e293b;
       --muted: #5b6b73;
       --border: #d7e4e6;
@@ -20,19 +24,53 @@
       --sev2: #c62828;
       --sev-high: #ef6c00;
       --radius: 16px;
+      --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.04);
+      --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.06);
+    }
+
+    html[data-theme="dark"] {
+      --teal-900: #83e0e8;
+      --teal-700: #38b2be;
+      --teal-500: #64ffda;
+      --teal-100: rgba(56, 178, 190, 0.16);
+      --bg: #0b1319;
+      --bg-grad: radial-gradient(circle at 15% 0%, #0e262c 0%, #0b1319 48%, #091017 100%);
+      --surface: rgba(17, 28, 36, 0.92);
+      --card-solid: #14222c;
+      --input-bg: #0f1b24;
+      --input-border: #2a4350;
+      --text: #e6eff4;
+      --muted: #93aab5;
+      --border: #233844;
+      --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.3);
+      --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.38);
     }
 
     *, *::before, *::after { box-sizing: border-box; }
-
     html { scroll-behavior: smooth; }
 
     body {
       margin: 0;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
       color: var(--text);
-      background: radial-gradient(circle at 12% 0%, #e4f3f4 0%, #f4f7f9 45%, #edf2f6 100%);
+      background: var(--bg-grad);
       line-height: 1.5;
       overflow-x: clip;
+      transition: background 0.25s ease, color 0.25s ease;
+    }
+
+    /* Индикатор прогресса скролла */
+    #scrollProgress {
+      position: fixed;
+      left: 0;
+      top: 0;
+      width: 100%;
+      height: 4px;
+      z-index: 999;
+      background: linear-gradient(90deg, #64ffda, #006d77, #2a9d8f);
+      transform-origin: 0 50%;
+      transform: scaleX(0);
+      pointer-events: none;
     }
 
     /* =====================================================================
@@ -44,15 +82,15 @@
       min-height: 360px;
       display: grid;
       place-items: center;
-      padding: 40px 20px 56px;
-      background: linear-gradient(135deg, #003e45 0%, #006d77 54%, #1f95a0 100%);
+      padding: 40px 20px 58px;
+      background: linear-gradient(135deg, #003b42 0%, #006d77 54%, #1a8c97 100%);
       color: #ffffff;
-      box-shadow: 0 18px 42px rgba(0, 70, 77, 0.22);
+      box-shadow: 0 18px 42px rgba(0, 70, 77, 0.24);
     }
 
     .p-layer {
       position: absolute;
-      inset: -12% 0;
+      inset: -14% 0;
       pointer-events: none;
       will-change: transform;
     }
@@ -71,18 +109,18 @@
     }
 
     .p-layer--orbs::before {
-      width: 340px;
-      height: 340px;
-      top: -90px;
-      right: 6%;
+      width: 360px;
+      height: 360px;
+      top: -95px;
+      right: 5%;
       background: radial-gradient(circle, rgba(100, 255, 218, 0.30) 0%, rgba(100, 255, 218, 0) 70%);
     }
 
     .p-layer--orbs::after {
-      width: 280px;
-      height: 280px;
-      bottom: -80px;
-      left: 8%;
+      width: 290px;
+      height: 290px;
+      bottom: -85px;
+      left: 7%;
       background: radial-gradient(circle, rgba(255, 255, 255, 0.24) 0%, rgba(255, 255, 255, 0) 70%);
     }
 
@@ -90,6 +128,28 @@
       inset: auto 0 0 0;
       height: 92px;
       opacity: 0.28;
+    }
+
+    .theme-toggle {
+      position: absolute;
+      top: 16px;
+      right: 18px;
+      z-index: 4;
+      border: 1px solid rgba(255, 255, 255, 0.32);
+      background: rgba(255, 255, 255, 0.14);
+      backdrop-filter: blur(8px);
+      color: #ffffff;
+      border-radius: 999px;
+      padding: 7px 14px;
+      font: inherit;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.16s ease, transform 0.16s ease;
+    }
+    .theme-toggle:hover {
+      background: rgba(255, 255, 255, 0.24);
+      transform: translateY(-1px);
     }
 
     .hero-inner {
@@ -156,17 +216,8 @@
       letter-spacing: -0.01em;
     }
 
-    .hero-sub {
-      margin: 0;
-      font-size: 0.95rem;
-      color: rgba(255, 255, 255, 0.92);
-    }
-
-    .hero-dept {
-      margin: 4px 0 0;
-      font-size: 0.84rem;
-      color: rgba(224, 242, 241, 0.82);
-    }
+    .hero-sub { margin: 0; font-size: 0.95rem; color: rgba(255, 255, 255, 0.92); }
+    .hero-dept { margin: 4px 0 0; font-size: 0.84rem; color: rgba(224, 242, 241, 0.82); }
 
     /* =====================================================================
        Main Container & Accessible Tabs
@@ -183,10 +234,10 @@
       display: flex;
       gap: 6px;
       overflow-x: auto;
-      background: #ffffff;
+      background: var(--card-solid);
       border-radius: 16px;
       padding: 8px 12px;
-      box-shadow: 0 10px 28px rgba(15, 23, 42, 0.08);
+      box-shadow: var(--shadow-md);
       border: 1px solid var(--border);
       margin-bottom: 20px;
     }
@@ -231,21 +282,20 @@
       outline-offset: 2px;
     }
 
-    /* Cards & Panels */
     .panel-card {
       background: var(--surface);
       backdrop-filter: blur(8px);
       border: 1px solid var(--border);
       border-radius: var(--radius);
       padding: 22px 24px;
-      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.05);
+      box-shadow: var(--shadow-md);
       margin-bottom: 20px;
     }
 
     .section-title {
       margin: 0 0 6px;
       color: var(--teal-700);
-      font-size: 1.25rem;
+      font-size: 1.24rem;
       font-weight: 700;
     }
 
@@ -255,7 +305,6 @@
       font-size: 0.92rem;
     }
 
-    /* Demo Profile Pills */
     .demo-bar {
       display: flex;
       flex-wrap: wrap;
@@ -265,7 +314,7 @@
 
     .btn-demo {
       border: 1px solid var(--border);
-      background: #ffffff;
+      background: var(--card-solid);
       color: var(--teal-700);
       padding: 8px 13px;
       border-radius: 10px;
@@ -282,7 +331,7 @@
       transform: translateY(-1px);
     }
 
-    /* Form Grid */
+    /* Form */
     .form-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
@@ -294,7 +343,7 @@
       border-radius: 14px;
       padding: 14px 16px 16px;
       margin: 0;
-      background: #ffffff;
+      background: var(--card-solid);
     }
 
     legend {
@@ -310,14 +359,8 @@
       gap: 4px;
       margin-block-end: 12px;
     }
-
     .field:last-child { margin-block-end: 0; }
-
-    .field label {
-      font-size: 0.88rem;
-      font-weight: 600;
-      color: var(--text);
-    }
+    .field label { font-size: 0.88rem; font-weight: 600; color: var(--text); }
 
     .field input,
     .field select {
@@ -326,20 +369,17 @@
       min-height: 44px;
       padding: 8px 12px;
       border-radius: 10px;
-      border: 1px solid #b6c8cc;
-      background: #fbfdfe;
+      border: 1px solid var(--input-border);
+      background: var(--input-bg);
       color: var(--text);
     }
 
     .field input:user-invalid {
       border-color: var(--sev2);
-      background: #fff5f5;
+      background: rgba(198, 40, 40, 0.08);
     }
 
-    .hint {
-      font-size: 0.78rem;
-      color: var(--muted);
-    }
+    .hint { font-size: 0.78rem; color: var(--muted); }
 
     .form-actions {
       display: flex;
@@ -349,7 +389,7 @@
     }
 
     .btn-primary {
-      background: var(--teal-700);
+      background: #006d77;
       color: #ffffff;
       border: 0;
       border-radius: 12px;
@@ -357,18 +397,18 @@
       font: inherit;
       font-weight: 700;
       cursor: pointer;
-      min-height: 48px;
+      min-height: 46px;
       transition: transform 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease;
     }
 
     .btn-primary:hover {
-      background: var(--teal-900);
+      background: #004e56;
       transform: translateY(-1px);
-      box-shadow: 0 8px 18px rgba(0, 109, 119, 0.22);
+      box-shadow: 0 8px 18px rgba(0, 109, 119, 0.25);
     }
 
     .btn-secondary {
-      background: #ffffff;
+      background: var(--card-solid);
       color: var(--teal-700);
       border: 1px solid var(--border);
       border-radius: 12px;
@@ -376,21 +416,19 @@
       font: inherit;
       font-weight: 600;
       cursor: pointer;
-      min-height: 48px;
+      min-height: 46px;
     }
-
     .btn-secondary:hover { background: var(--teal-100); }
 
-    /* Results Dashboard */
+    /* Results & Metrics */
     .risk-banner {
       border-radius: 16px;
       padding: 20px;
       text-align: center;
       color: #ffffff;
-      box-shadow: 0 10px 26px rgba(15, 23, 42, 0.14);
+      box-shadow: 0 10px 26px rgba(15, 23, 42, 0.16);
       margin-bottom: 18px;
     }
-
     .risk-banner__title { font-size: 0.82rem; letter-spacing: 1.5px; opacity: 0.92; }
     .risk-banner__level { font-size: clamp(1.8rem, 4vw, 2.6rem); font-weight: 800; line-height: 1.15; margin: 4px 0; }
     .risk-banner__sub { font-size: 0.95rem; opacity: 0.95; }
@@ -403,22 +441,20 @@
     }
 
     .metric-box {
-      background: #ffffff;
+      background: var(--card-solid);
       border: 1px solid var(--border);
       border-radius: 12px;
       padding: 12px 14px;
-      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+      box-shadow: var(--shadow-sm);
       transition: transform 0.2s ease, box-shadow 0.2s ease;
     }
-
     .metric-box:hover {
       transform: translateY(-2px);
-      box-shadow: 0 6px 16px rgba(0, 109, 119, 0.12);
+      box-shadow: 0 6px 16px rgba(0, 109, 119, 0.14);
     }
-
     .metric-box__label { font-size: 0.8rem; color: var(--muted); }
     .metric-box__val { font-size: 1.38rem; font-weight: 800; color: var(--text); margin-top: 2px; }
-    .metric-box__delta { font-size: 0.8rem; font-weight: 600; margin-top: 2px; }
+    .metric-box__delta { font-size: 0.8rem; font-weight: 600; margin-top: 2px; color: var(--muted); }
 
     .charts-grid {
       display: grid;
@@ -428,12 +464,20 @@
     }
 
     .chart-box {
-      background: #ffffff;
+      background: var(--card-solid);
       border: 1px solid var(--border);
       border-radius: 14px;
-      padding: 14px;
-      display: grid;
-      place-items: center;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+    .chart-box__title {
+      font-weight: 700;
+      color: var(--teal-700);
+      margin-bottom: 8px;
+      align-self: flex-start;
     }
 
     .links-grid {
@@ -444,36 +488,33 @@
     }
 
     .ms-card {
-      background: #ffffff;
+      background: var(--card-solid);
       border-radius: 14px;
       padding: 16px;
       border-left: 5px solid var(--sev0);
-      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.05);
+      box-shadow: var(--shadow-sm);
       transition: transform 0.22s ease, box-shadow 0.22s ease;
     }
-
     .ms-card:hover {
       transform: translateY(-4px);
-      box-shadow: 0 12px 24px rgba(0, 109, 119, 0.15);
+      box-shadow: 0 12px 24px rgba(0, 109, 119, 0.16);
     }
-
     .ms-card--sev0 { border-left-color: var(--sev0); }
     .ms-card--sev1 { border-left-color: var(--sev1); }
     .ms-card--sev2 { border-left-color: var(--sev2); }
     .ms-card__title { font-weight: 700; font-size: 0.96rem; margin-bottom: 6px; }
-    .ms-card--sev0 .ms-card__title { color: var(--sev0); }
-    .ms-card--sev1 .ms-card__title { color: #b07c00; }
-    .ms-card--sev2 .ms-card__title { color: var(--sev2); }
-    .ms-card__body { font-size: 0.86rem; color: #374151; }
+    .ms-card--sev0 .ms-card__title { color: #34a853; }
+    .ms-card--sev1 .ms-card__title { color: #d99b00; }
+    .ms-card--sev2 .ms-card__title { color: #e53935; }
+    .ms-card__body { font-size: 0.86rem; color: var(--text); }
 
-    /* What-If Sliders */
+    /* Sliders */
     .sliders-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
       gap: 16px;
       margin-bottom: 14px;
     }
-
     .slider-wrap label {
       display: flex;
       justify-content: space-between;
@@ -481,10 +522,9 @@
       font-weight: 600;
       margin-bottom: 6px;
     }
-
     .slider-wrap input[type="range"] {
       width: 100%;
-      accent-color: var(--teal-700);
+      accent-color: #006d77;
       cursor: pointer;
     }
 
@@ -493,36 +533,66 @@
       border-radius: 10px;
       font-size: 0.92rem;
       margin-top: 10px;
-      background: #e8f5e9;
-      color: #1b5e20;
-      border: 1px solid #c8e6c9;
+      background: rgba(46, 125, 50, 0.14);
+      color: var(--text);
+      border: 1px solid rgba(46, 125, 50, 0.35);
     }
-
     .alert-box--info {
-      background: #e3f2fd;
-      color: #0d47a1;
-      border-color: #bbdefb;
+      background: rgba(25, 118, 210, 0.12);
+      border-color: rgba(25, 118, 210, 0.35);
     }
-
     .alert-box--warn {
-      background: #fff8e1;
-      color: #7c5800;
-      border-color: #ffe082;
+      background: rgba(249, 168, 37, 0.14);
+      border-color: rgba(249, 168, 37, 0.45);
       margin-bottom: 12px;
     }
 
-    /* Tables */
+    /* CSV Dropzone & Analytics Controls */
+    .upload-zone {
+      border: 2px dashed var(--teal-700);
+      border-radius: 14px;
+      padding: 20px;
+      text-align: center;
+      background: var(--teal-100);
+      margin-bottom: 16px;
+      transition: background-color 0.2s ease;
+    }
+    .upload-zone.dragover {
+      background: rgba(0, 109, 119, 0.24);
+    }
+
+    .radio-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .radio-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--card-solid);
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .radio-pill input { accent-color: #006d77; }
+
+    /* Tables & Heatmap */
     .table-wrap { overflow-x: auto; }
     table {
       width: 100%;
       border-collapse: collapse;
-      font-size: 0.9rem;
-      background: #ffffff;
+      font-size: 0.88rem;
+      background: var(--card-solid);
       border-radius: 12px;
       overflow: hidden;
     }
     th, td {
-      padding: 10px 12px;
+      padding: 9px 11px;
       border-bottom: 1px solid var(--border);
       text-align: left;
     }
@@ -532,17 +602,25 @@
       font-weight: 700;
     }
 
+    .heatmap-table th, .heatmap-table td {
+      text-align: center;
+      font-size: 0.8rem;
+      padding: 7px 6px;
+      border: 1px solid var(--border);
+    }
+    .heatmap-table th:first-child { text-align: left; }
+
     .disclaimer {
       font-size: 0.84rem;
       color: var(--muted);
-      background: #ffffff;
+      background: var(--card-solid);
       border: 1px solid var(--border);
       border-radius: 12px;
       padding: 14px 16px;
     }
 
     /* =====================================================================
-       Animations & Native CSS Scroll-Driven Parallax (prefers-reduced-motion)
+       Animations & Scroll-Driven Parallax (prefers-reduced-motion)
        ===================================================================== */
     @media (prefers-reduced-motion: no-preference) {
       @keyframes pulse-ring {
@@ -550,39 +628,46 @@
         70% { box-shadow: 0 0 0 9px rgba(100, 255, 218, 0); }
         100% { box-shadow: 0 0 0 0 rgba(100, 255, 218, 0); }
       }
-
       @keyframes fade-up {
         from { opacity: 0; transform: translateY(16px); }
         to { opacity: 1; transform: translateY(0); }
       }
-
       .pulse-dot { animation: pulse-ring 2.2s infinite; }
       .animate-in { animation: fade-up 0.45s cubic-bezier(0.22, 1, 0.36, 1) both; }
+
+      @supports (animation-timeline: scroll()) {
+        @keyframes grow-progress {
+          from { transform: scaleX(0); }
+          to { transform: scaleX(1); }
+        }
+        #scrollProgress {
+          animation: grow-progress auto linear;
+          animation-timeline: scroll();
+        }
+      }
 
       @supports ((animation-timeline: view()) and (animation-range: entry)) {
         @keyframes p-shift {
           from { transform: translateY(calc(var(--p-offset, 40px) * -0.35)); }
           to { transform: translateY(var(--p-offset, 40px)); }
         }
-
         @keyframes reveal-on-scroll {
-          from { opacity: 0; transform: translateY(24px) scale(0.985); }
+          from { opacity: 0; transform: translateY(22px) scale(0.985); }
           to { opacity: 1; transform: translateY(0) scale(1); }
         }
-
         .parallax-hero { view-timeline: --hero-tl; }
         .p-layer--grid {
-          --p-offset: 40px;
+          --p-offset: 42px;
           animation: p-shift linear both;
           animation-timeline: --hero-tl;
         }
         .p-layer--orbs {
-          --p-offset: 75px;
+          --p-offset: 78px;
           animation: p-shift linear both;
           animation-timeline: --hero-tl;
         }
         .p-layer--wave {
-          --p-offset: 24px;
+          --p-offset: 26px;
           animation: p-shift linear both;
           animation-timeline: --hero-tl;
         }
@@ -597,21 +682,24 @@
     @media (max-width: 720px) {
       .hero-inner { grid-template-columns: 1fr; }
       .hero-logo, .hero-logo--fallback { display: none !important; }
+      .theme-toggle { top: 10px; right: 10px; padding: 5px 11px; font-size: 0.78rem; }
     }
 
     @media print {
-      body { background: #ffffff; }
-      .parallax-hero { background: #006d77 !important; color: #000000; box-shadow: none; padding: 14px; min-height: auto; }
-      .p-layer, .tablist, .demo-bar, .form-actions, .sliders-wrap-hide, .no-print { display: none !important; }
+      body { background: #ffffff; color: #000000; }
+      #scrollProgress, .theme-toggle, .p-layer, .tablist, .demo-bar, .form-actions, .sliders-wrap-hide, .no-print { display: none !important; }
+      .parallax-hero { background: #006d77 !important; box-shadow: none; padding: 14px; min-height: auto; }
       .container { margin: 0; max-width: 100%; }
       .panel-card { box-shadow: none; border: 1px solid #cbd5e1; }
     }
   </style>
 </head>
 <body>
+  <div id="scrollProgress" aria-hidden="true"></div>
 
   <!-- Многослойный Parallax Hero -->
   <header class="parallax-hero" id="parallaxHero">
+    <button type="button" class="theme-toggle no-print" id="themeToggle" aria-label="Переключить тему оформления">🌙 Тёмная тема</button>
     <div class="p-layer p-layer--grid" data-depth="0.18"></div>
     <div class="p-layer p-layer--orbs" data-depth="0.34"></div>
     <svg class="p-layer p-layer--wave" data-depth="0.12" viewBox="0 0 1200 100" preserveAspectRatio="none" aria-hidden="true">
@@ -645,12 +733,13 @@
     <!-- Вкладки -->
     <div class="tablist no-print" role="tablist" aria-label="Разделы сервиса">
       <button type="button" role="tab" id="tab-btn-calc" aria-selected="true" aria-controls="panel-calc">✍️ Экспресс-оценка и симулятор</button>
-      <button type="button" role="tab" id="tab-btn-analytics" aria-selected="false" aria-controls="panel-analytics">🔬 Аналитика когорты (n = 150)</button>
+      <button type="button" role="tab" id="tab-btn-batch" aria-selected="false" aria-controls="panel-batch">📊 Пакетный скрининг (CSV)</button>
+      <button type="button" role="tab" id="tab-btn-analytics" aria-selected="false" aria-controls="panel-analytics">🔬 Аналитика когорты</button>
       <button type="button" role="tab" id="tab-btn-method" aria-selected="false" aria-controls="panel-method">📚 Методология (IDF / TyG)</button>
     </div>
 
     <!-- ===================================================================
-         ВКЛАДКА 1: Калькулятор + Демо-профили + Симулятор
+         ВКЛАДКА 1: Экспресс-оценка + Демо-профили + Симулятор
          =================================================================== -->
     <section id="panel-calc" role="tabpanel" aria-labelledby="tab-btn-calc">
       <div class="panel-card animate-in">
@@ -731,7 +820,6 @@
         </form>
       </div>
 
-      <!-- Блок результатов -->
       <div class="panel-card scroll-reveal" id="resultsSection" aria-live="polite">
         <div id="warningsBox"></div>
         <div id="riskBanner" class="risk-banner">
@@ -744,11 +832,11 @@
 
         <div class="charts-grid">
           <div class="chart-box">
-            <div style="font-weight:700; color:#006d77; margin-bottom:6px;">Индекс метаболической тяжести (0–100)</div>
+            <div class="chart-box__title">Индекс метаболической тяжести (0–100)</div>
             <svg id="gaugeSvg" viewBox="0 0 280 175" width="100%" style="max-width:320px;" aria-label="Спидометр риска"></svg>
           </div>
           <div class="chart-box">
-            <div style="font-weight:700; color:#006d77; margin-bottom:6px;">Лепестковый профиль отклонений</div>
+            <div class="chart-box__title">Лепестковый профиль отклонений</div>
             <svg id="radarSvg" viewBox="0 0 320 260" width="100%" style="max-width:340px;" aria-label="Лепестковая диаграмма"></svg>
           </div>
         </div>
@@ -779,68 +867,130 @@
     </section>
 
     <!-- ===================================================================
-         ВКЛАДКА 2: Научная аналитика когорты (n = 150)
+         ВКЛАДКА 2: Пакетный скрининг (CSV) прямо в браузере
          =================================================================== -->
-    <section id="panel-analytics" role="tabpanel" aria-labelledby="tab-btn-analytics" hidden>
+    <section id="panel-batch" role="tabpanel" aria-labelledby="tab-btn-batch" hidden>
       <div class="panel-card animate-in">
-        <h2 class="section-title">Результаты апробации на выборке (n = 150)</h2>
-        <p class="section-note">Сводные метрики по демо-когорте <code>data/sample_cohort.csv</code> (6 контрольных профилей + 144 наблюдения структурной модели, <code>seed = 42</code>).</p>
+        <h2 class="section-title">Пакетный скрининг выборки (CSV) в браузере</h2>
+        <p class="section-note">
+          Загрузите свой CSV (колонки <code>sex, height_cm, weight_kg, glucose_mmol, triglycerides_mmol, hdl_mmol, systolic_mmhg, diastolic_mmhg</code>; опционально <code>patient_id, age, waist_cm</code>) либо откройте встроенную когорту (n = 150). Вся обработка идёт локально в вашем браузере.
+        </p>
 
-        <div class="metrics-row">
-          <div class="metric-box"><div class="metric-box__label">Объём выборки</div><div class="metric-box__val">150</div><div class="metric-box__delta">86 М (57.3%) · 64 Ж (42.7%)</div></div>
-          <div class="metric-box"><div class="metric-box__label">Доля МС (≥ 3 звеньев)</div><div class="metric-box__val">27.3%</div><div class="metric-box__delta">41 пациент из 150</div></div>
-          <div class="metric-box"><div class="metric-box__label">AUC индекса TyG</div><div class="metric-box__val">0.977</div><div class="metric-box__delta">95% ДИ: 0.945–1.000</div></div>
-          <div class="metric-box"><div class="metric-box__label">Порог TyG (Юден)</div><div class="metric-box__val">≥ 8.87</div><div class="metric-box__delta">Se = 100.0% · Sp = 89.9%</div></div>
+        <div class="upload-zone" id="csvDropZone">
+          <div style="margin-bottom:10px; font-weight:600;">Перетащите CSV-файл сюда или выберите на диске</div>
+          <div style="display:flex; flex-wrap:wrap; justify-content:center; gap:10px;">
+            <label class="btn-primary" style="display:inline-flex; align-items:center;">
+              📄 Выбрать CSV-файл
+              <input type="file" id="csvFileInput" accept=".csv,text/csv" style="display:none;" />
+            </label>
+            <button type="button" class="btn-secondary" id="btnLoadSampleCsv">📂 Загрузить sample_cohort.csv (n = 150)</button>
+          </div>
         </div>
 
-        <h3 class="section-title" style="font-size:1.05rem;">Межгрупповые различия (Me [Q25; Q75], Краскел–Уоллис)</h3>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Показатель</th><th>Низкий (n=72)</th><th>Умеренный (n=37)</th><th>Высокий (n=30)</th><th>Очень высокий (n=11)</th><th>H (p)</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr><td>Возраст, лет</td><td>44.0 [32.0; 52.0]</td><td>49.0 [42.0; 63.0]</td><td>49.0 [36.8; 57.0]</td><td>50.0 [40.0; 58.0]</td><td>9.19 (0.027)</td></tr>
-              <tr><td>ИМТ, кг/м²</td><td>21.07 [19.16; 22.51]</td><td>24.69 [22.77; 25.82]</td><td>27.80 [26.33; 28.80]</td><td>29.98 [28.71; 32.76]</td><td>95.29 (&lt;0.001)</td></tr>
-              <tr><td>Глюкоза, ммоль/л</td><td>4.31 [3.95; 4.75]</td><td>4.96 [4.70; 5.33]</td><td>5.42 [5.14; 5.76]</td><td>6.10 [5.97; 6.41]</td><td>77.67 (&lt;0.001)</td></tr>
-              <tr><td>Триглицериды, ммоль/л</td><td>0.66 [0.40; 0.91]</td><td>1.31 [1.07; 1.73]</td><td>2.47 [2.20; 3.43]</td><td>3.67 [2.88; 4.78]</td><td>101.68 (&lt;0.001)</td></tr>
-              <tr><td>ХС-ЛПВП, ммоль/л</td><td>1.56 [1.39; 1.80]</td><td>1.30 [1.11; 1.47]</td><td>1.12 [0.98; 1.39]</td><td>0.87 [0.73; 1.14]</td><td>55.92 (&lt;0.001)</td></tr>
-              <tr><td>САД, мм рт. ст.</td><td>102.0 [93.0; 111.0]</td><td>124.0 [113.0; 131.0]</td><td>135.5 [129.0; 139.0]</td><td>142.0 [131.5; 151.5]</td><td>91.05 (&lt;0.001)</td></tr>
-              <tr><td>Индекс TyG</td><td>7.71 [7.19; 8.13]</td><td>8.60 [8.30; 8.91]</td><td>9.28 [9.13; 9.63]</td><td>9.84 [9.57; 10.13]</td><td>103.61 (&lt;0.001)</td></tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
+        <div id="batchError"></div>
+        <div id="batchResults" hidden>
+          <div class="metrics-row" id="batchMetrics"></div>
 
-      <div class="panel-card scroll-reveal">
-        <h3 class="section-title" style="font-size:1.05rem;">Сравнительный ROC-анализ предикторов (МС vs независимый таргет)</h3>
-        <p class="section-note">Проверка без круговой утечки: независимый таргет включает нарушения только не-гликемических и не-триглицеридных звеньев (ИМТ, АД, ХС-ЛПВП).</p>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr><th>Предиктор</th><th>AUC (композитный МС ≥ 3)</th><th>AUC (независимый таргет: ИМТ + АД + ЛПВП)</th><th>Корреляция Спирмена с баллом риска</th></tr>
-            </thead>
-            <tbody>
-              <tr><td><strong>Индекс TyG</strong></td><td><strong>0.977</strong></td><td><strong>0.928</strong></td><td>r<sub>s</sub> = 0.842 (p &lt; 0.001)</td></tr>
-              <tr><td>Отношение ТГ/ЛПВП</td><td>0.972</td><td>0.921</td><td>r<sub>s</sub> = 0.834 (p &lt; 0.001)</td></tr>
-              <tr><td>ИМТ, кг/м²</td><td>0.968</td><td>0.977</td><td>r<sub>s</sub> = 0.806 (p &lt; 0.001)</td></tr>
-              <tr><td>САД, мм рт. ст.</td><td>0.918</td><td>0.933</td><td>r<sub>s</sub> = 0.775 (p &lt; 0.001)</td></tr>
-              <tr><td>Глюкоза натощак</td><td>0.903</td><td>0.873</td><td>r<sub>s</sub> = 0.737 (p &lt; 0.001)</td></tr>
-            </tbody>
-          </table>
+          <div class="charts-grid">
+            <div class="chart-box">
+              <div class="chart-box__title">Распределение категорий риска</div>
+              <svg id="batchDonutSvg" viewBox="0 0 340 240" width="100%" style="max-width:360px;" aria-label="Круговая диаграмма рисков"></svg>
+            </div>
+            <div class="chart-box" style="align-items:stretch; justify-content:space-between;">
+              <div>
+                <div class="chart-box__title">Сводка по когорте</div>
+                <p id="batchSummaryText" class="section-note" style="margin-top:8px;"></p>
+              </div>
+              <div style="display:flex; flex-wrap:wrap; gap:10px;">
+                <button type="button" class="btn-primary" id="btnExportCsv">📥 Скачать результаты (CSV)</button>
+                <button type="button" class="btn-secondary" id="btnGoAnalytics">🔬 Открыть аналитику по этой выборке</button>
+              </div>
+            </div>
+          </div>
+
+          <h3 class="section-title" style="font-size:1.05rem;">Первые 25 записей скрининга</h3>
+          <div class="table-wrap" id="batchTableWrap"></div>
         </div>
       </div>
     </section>
 
     <!-- ===================================================================
-         ВКЛАДКА 3: Методология
+         ВКЛАДКА 3: Живая научная аналитика когорты (ROC, Heatmap, Boxplot)
+         =================================================================== -->
+    <section id="panel-analytics" role="tabpanel" aria-labelledby="tab-btn-analytics" hidden>
+      <div class="panel-card animate-in">
+        <h2 class="section-title">Живая научная аналитика когорты</h2>
+        <p class="section-note" id="analyticsSourceLabel">Источник: встроенная выборка data/sample_cohort.csv (n = 150). Все расчёты выполняются в реальном времени в браузере.</p>
+
+        <div id="analyticsFallbackNote"></div>
+        <div class="metrics-row" id="analyticsKpis"></div>
+
+        <h3 class="section-title" style="font-size:1.05rem; margin-top:6px;">Сравнительный ROC-анализ предикторов</h3>
+        <div class="radio-pills" role="radiogroup" aria-label="Целевой исход для ROC-кривых">
+          <label class="radio-pill">
+            <input type="radio" name="rocTarget" value="ms" checked />
+            Высокий риск МС (≥ 3 нарушенных звеньев)
+          </label>
+          <label class="radio-pill">
+            <input type="radio" name="rocTarget" value="non_glycemic_lipid" />
+            Независимый таргет (≥ 2 среди ИМТ/ОТ, АД, ЛПВП — без глюкозы и ТГ)
+          </label>
+        </div>
+
+        <div class="charts-grid">
+          <div class="chart-box">
+            <div class="chart-box__title">ROC-кривые (5 предикторов)</div>
+            <svg id="rocSvg" viewBox="0 0 380 300" width="100%" style="max-width:420px;" aria-label="Сравнительные ROC-кривые"></svg>
+          </div>
+          <div class="chart-box" style="align-items:stretch;">
+            <div class="chart-box__title">Таблица диагностической точности</div>
+            <div class="table-wrap" id="rocTableWrap"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel-card scroll-reveal">
+        <div class="charts-grid">
+          <div>
+            <h3 class="section-title" style="font-size:1.05rem;">Матрица ранговых корреляций Спирмена</h3>
+            <p class="section-note">Цветовая шкала от −1.0 (синий) до +1.0 (бордовый).</p>
+            <div class="table-wrap" id="heatmapWrap"></div>
+          </div>
+          <div>
+            <h3 class="section-title" style="font-size:1.05rem;">Boxplot по группам риска</h3>
+            <div class="field" style="max-width:280px; margin-bottom:10px;">
+              <label for="boxMetricSelect">Показатель для сравнения:</label>
+              <select id="boxMetricSelect">
+                <option value="tyg_index">TyG-индекс</option>
+                <option value="tg_hdl_ratio">Отношение ТГ/ЛПВП</option>
+                <option value="bmi">ИМТ, кг/м²</option>
+                <option value="glucose_mmol">Глюкоза натощак, ммоль/л</option>
+                <option value="triglycerides_mmol">Триглицериды, ммоль/л</option>
+                <option value="hdl_mmol">ХС-ЛПВП, ммоль/л</option>
+                <option value="systolic_mmhg">САД, мм рт. ст.</option>
+                <option value="diastolic_mmhg">ДАД, мм рт. ст.</option>
+              </select>
+            </div>
+            <div class="chart-box">
+              <svg id="boxplotSvg" viewBox="0 0 380 260" width="100%" style="max-width:420px;" aria-label="Ящичная диаграмма по группам риска"></svg>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel-card scroll-reveal">
+        <h3 class="section-title" style="font-size:1.05rem;">Описательная статистика (Me [Q25; Q75]) и критерий Краскела–Уоллиса</h3>
+        <div class="table-wrap" id="kwTableWrap"></div>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         ВКЛАДКА 4: Методология
          =================================================================== -->
     <section id="panel-method" role="tabpanel" aria-labelledby="tab-btn-method" hidden>
       <div class="panel-card animate-in">
         <h2 class="section-title">Методология и критерии оценки (IDF / JIS / ВНОК)</h2>
-        <p class="section-note">Алгоритм браузерной версии полностью синхронизирован с расчётным ядром <code>core/risk_engine.py</code>.</p>
+        <p class="section-note">Алгоритм браузерной версии полностью синхронизирован с расчётным ядром <code>core/risk_engine.py</code> и модулем <code>core/stats_analyzer.py</code>.</p>
         <div class="table-wrap">
           <table>
             <thead><tr><th>Метаболическое звено</th><th>Пороговый критерий нарушения</th></tr></thead>
@@ -871,30 +1021,59 @@
 
   <script>
     // =====================================================================
-    // 1. Parallax Fallback (только если нет нативной поддержки CSS view-timeline)
+    // 1. Тема оформления (Светлая / Тёмная)
     // =====================================================================
-    (function setupParallax() {
+    (function setupTheme() {
+      const btn = document.getElementById("themeToggle");
+      const saved = localStorage.getItem("ms-theme");
+      const preferDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+      let dark = saved ? saved === "dark" : preferDark;
+
+      function apply() {
+        document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
+        btn.textContent = dark ? "☀️ Светлая тема" : "🌙 Тёмная тема";
+      }
+      apply();
+
+      btn.addEventListener("click", () => {
+        dark = !dark;
+        localStorage.setItem("ms-theme", dark ? "dark" : "light");
+        apply();
+      });
+    })();
+
+    // =====================================================================
+    // 2. Parallax & Scroll Progress Fallback
+    // =====================================================================
+    (function setupMotion() {
       const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       if (reduced) return;
 
+      const progressEl = document.getElementById("scrollProgress");
+      if (!CSS.supports("animation-timeline", "scroll()")) {
+        const updateProg = () => {
+          const h = document.documentElement.scrollHeight - window.innerHeight;
+          const pct = h > 0 ? Math.max(0, Math.min(1, window.scrollY / h)) : 0;
+          progressEl.style.transform = `scaleX(${pct})`;
+        };
+        window.addEventListener("scroll", updateProg, { passive: true });
+        updateProg();
+      }
+
       const hero = document.getElementById("parallaxHero");
       const layers = hero.querySelectorAll(".p-layer");
-      const supportsNative = CSS.supports("(animation-timeline: view()) and (animation-range: entry)");
-
-      if (!supportsNative) {
-        const onScroll = () => {
+      if (!CSS.supports("(animation-timeline: view()) and (animation-range: entry)")) {
+        window.addEventListener("scroll", () => {
           const y = window.scrollY;
-          if (y < hero.offsetHeight + 120) {
+          if (y < hero.offsetHeight + 140) {
             layers.forEach((el) => {
               const depth = parseFloat(el.dataset.depth || "0.2");
               el.style.transform = `translate3d(0, ${y * depth}px, 0)`;
             });
           }
-        };
-        window.addEventListener("scroll", onScroll, { passive: true });
+        }, { passive: true });
       }
 
-      // Лёгкий интерактивный отклик на движение мыши по шапке
       hero.addEventListener("pointermove", (e) => {
         if (e.pointerType !== "mouse") return;
         const rect = hero.getBoundingClientRect();
@@ -911,38 +1090,34 @@
     })();
 
     // =====================================================================
-    // 2. Доступные вкладки (ARIA + клавиатура)
+    // 3. Доступные вкладки (ARIA + клавиатура)
     // =====================================================================
-    (function setupTabs() {
-      const tabs = Array.from(document.querySelectorAll('[role="tab"]'));
-      const panels = tabs.map((t) => document.getElementById(t.getAttribute("aria-controls")));
-
-      function activate(idx) {
-        tabs.forEach((t, i) => {
-          const sel = i === idx;
-          t.setAttribute("aria-selected", String(sel));
-          panels[i].hidden = !sel;
-        });
-      }
-
-      tabs.forEach((tab, idx) => {
-        tab.addEventListener("click", () => activate(idx));
-        tab.addEventListener("keydown", (e) => {
-          if (e.key === "ArrowRight") {
-            const next = (idx + 1) % tabs.length;
-            tabs[next].focus();
-            activate(next);
-          } else if (e.key === "ArrowLeft") {
-            const prev = (idx - 1 + tabs.length) % tabs.length;
-            tabs[prev].focus();
-            activate(prev);
-          }
-        });
+    const tabs = Array.from(document.querySelectorAll('[role="tab"]'));
+    const panels = tabs.map((t) => document.getElementById(t.getAttribute("aria-controls")));
+    function activateTab(idx) {
+      tabs.forEach((t, i) => {
+        const sel = i === idx;
+        t.setAttribute("aria-selected", String(sel));
+        panels[i].hidden = !sel;
       });
-    })();
+    }
+    tabs.forEach((tab, idx) => {
+      tab.addEventListener("click", () => activateTab(idx));
+      tab.addEventListener("keydown", (e) => {
+        if (e.key === "ArrowRight") {
+          const next = (idx + 1) % tabs.length;
+          tabs[next].focus();
+          activateTab(next);
+        } else if (e.key === "ArrowLeft") {
+          const prev = (idx - 1 + tabs.length) % tabs.length;
+          tabs[prev].focus();
+          activateTab(prev);
+        }
+      });
+    });
 
     // =====================================================================
-    // 3. Математическое ядро (полный паритет с core/risk_engine.py)
+    // 4. Математическое ядро (полный паритет с core/risk_engine.py)
     // =====================================================================
     const THR = {
       glucose_fasting_mmol: 5.6,
@@ -957,6 +1132,7 @@
       diastolic_mmhg: 85,
     };
 
+    const RISK_ORDER = ["Низкий", "Умеренный", "Высокий", "Очень высокий"];
     const RISK_COLORS = {
       "Низкий": "#2e7d32",
       "Умеренный": "#f9a825",
@@ -976,6 +1152,7 @@
     const clip01 = (v) => Math.max(0, Math.min(1, v));
 
     function evaluatePatient(p) {
+      const sex = String(p.sex).trim().toUpperCase();
       const hM = p.height_cm / 100;
       const bmi = p.weight_kg / (hM * hM);
       const bmiCat = bmi < THR.bmi_overweight ? "Норма" : (bmi < THR.bmi_obesity ? "Избыточная масса тела" : "Ожирение");
@@ -984,8 +1161,8 @@
       const map = (p.systolic_mmhg + 2 * p.diastolic_mmhg) / 3;
       const pp = p.systolic_mmhg - p.diastolic_mmhg;
 
-      const hdlThr = p.sex === "M" ? THR.hdl_mmol_male : THR.hdl_mmol_female;
-      const waistThr = p.sex === "M" ? THR.waist_cm_male : THR.waist_cm_female;
+      const hdlThr = sex === "M" ? THR.hdl_mmol_male : THR.hdl_mmol_female;
+      const waistThr = sex === "M" ? THR.waist_cm_male : THR.waist_cm_female;
       const hasWaist = p.waist_cm > 0;
 
       const abnGlu = p.glucose_mmol >= THR.glucose_fasting_mmol;
@@ -1025,16 +1202,16 @@
         { name: "Углеводный", sev: gluSev, val: `${p.glucose_mmol} ммоль/л`, ref: `< ${THR.glucose_fasting_mmol} ммоль/л` },
         { name: "Липидный", sev: Math.max(tgSev, hdlSev), val: `ТГ ${p.triglycerides_mmol}, ЛПВП ${p.hdl_mmol} ммоль/л`, ref: `ТГ < ${THR.triglycerides_mmol}, ЛПВП ≥ ${hdlThr}` },
         hasWaist
-          ? { name: "Эндокринный", sev: endoSev, val: `ОТ ${p.waist_cm} см · ИМТ ${bmi.toFixed(1)}`, ref: `ОТ < ${waistThr} см (${p.sex === "M" ? "М" : "Ж"})` }
+          ? { name: "Эндокринный", sev: endoSev, val: `ОТ ${p.waist_cm} см · ИМТ ${bmi.toFixed(1)}`, ref: `ОТ < ${waistThr} см (${sex === "M" ? "М" : "Ж"})` }
           : { name: "Эндокринный", sev: endoSev, val: `ИМТ ${bmi.toFixed(1)} кг/м² (${bmiCat})`, ref: "норма < 25, ожирение ≥ 30" },
         { name: "Сосудистый", sev: bpSev, val: `${p.systolic_mmhg}/${p.diastolic_mmhg} мм рт. ст.`, ref: `< ${THR.systolic_mmhg}/${THR.diastolic_mmhg} мм рт. ст.` },
       ];
 
-      return { bmi, bmiCat, tyg, tgHdl, map, pp, links, riskLevel, scores, riskIndex, blockCards, hasWaist };
+      return { sex, bmi, bmiCat, tyg, tgHdl, map, pp, links, riskLevel, scores, riskIndex, blockCards, hasWaist, abnHdl, abnAnthro, abnBp };
     }
 
     // =====================================================================
-    // 4. SVG Визуализации (Спидометр и Лепестковая диаграмма)
+    // 5. Индивидуальные SVG-графики (Gauge & Radar)
     // =====================================================================
     function drawGauge(indexVal, color) {
       const svg = document.getElementById("gaugeSvg");
@@ -1058,9 +1235,9 @@
         <path d="${arc(252, 288)}" fill="none" stroke="#ffe0b2" stroke-width="22" />
         <path d="${arc(288, 360)}" fill="none" stroke="#ffcdd2" stroke-width="22" />
         <path d="${arc(180, needleDeg)}" fill="none" stroke="${color}" stroke-width="10" stroke-linecap="round" />
-        <line x1="${cx}" y1="${cy}" x2="${nx.toFixed(1)}" y2="${ny.toFixed(1)}" stroke="#1e293b" stroke-width="3" stroke-linecap="round" />
-        <circle cx="${cx}" cy="${cy}" r="6" fill="#1e293b" />
-        <text x="${cx}" y="${cy + 26}" text-anchor="middle" font-size="22" font-weight="800" fill="#1e293b">${indexVal.toFixed(1)} / 100</text>
+        <line x1="${cx}" y1="${cy}" x2="${nx.toFixed(1)}" y2="${ny.toFixed(1)}" stroke="currentColor" stroke-width="3" stroke-linecap="round" />
+        <circle cx="${cx}" cy="${cy}" r="6" fill="currentColor" />
+        <text x="${cx}" y="${cy + 26}" text-anchor="middle" font-size="22" font-weight="800" fill="currentColor">${indexVal.toFixed(1)} / 100</text>
       `;
     }
 
@@ -1069,37 +1246,28 @@
       const labels = Object.keys(scores);
       const vals = Object.values(scores);
       const cx = 160, cy = 132, maxR = 84;
-
       const pt = (i, ratio) => {
         const ang = -Math.PI / 2 + (i * 2 * Math.PI) / labels.length;
         return [cx + maxR * ratio * Math.cos(ang), cy + maxR * ratio * Math.sin(ang)];
       };
-
       const rings = [0.33, 0.66, 1.0].map((r) => {
         const pts = labels.map((_, i) => pt(i, r).map((v) => v.toFixed(1)).join(",")).join(" ");
-        return `<polygon points="${pts}" fill="none" stroke="#dce6e8" stroke-width="1" />`;
+        return `<polygon points="${pts}" fill="none" stroke="#cbd5e1" stroke-opacity="0.55" stroke-width="1" />`;
       }).join("");
-
       const axes = labels.map((lbl, i) => {
         const [x, y] = pt(i, 1.0);
-        const [lx, ly] = pt(i, 1.24);
+        const [lx, ly] = pt(i, 1.25);
         return `
-          <line x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="#cbd5e1" stroke-width="1" />
-          <text x="${lx.toFixed(1)}" y="${(ly + 4).toFixed(1)}" text-anchor="middle" font-size="11" font-weight="600" fill="#334155">${lbl}</text>
+          <line x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="#94a3b8" stroke-opacity="0.55" stroke-width="1" />
+          <text x="${lx.toFixed(1)}" y="${(ly + 4).toFixed(1)}" text-anchor="middle" font-size="11" font-weight="600" fill="currentColor">${lbl}</text>
         `;
       }).join("");
-
       const polyPts = vals.map((v, i) => pt(i, Math.max(0.04, v)).map((n) => n.toFixed(1)).join(",")).join(" ");
-
-      svg.innerHTML = `
-        ${rings}
-        ${axes}
-        <polygon points="${polyPts}" fill="${color}" fill-opacity="0.24" stroke="${color}" stroke-width="2.5" />
-      `;
+      svg.innerHTML = `${rings}${axes}<polygon points="${polyPts}" fill="${color}" fill-opacity="0.26" stroke="${color}" stroke-width="2.5" />`;
     }
 
     // =====================================================================
-    // 5. Интерактив формы и симулятора
+    // 6. Форма, Демо-профили и Симулятор
     // =====================================================================
     let currentPatient = null;
     let currentResult = null;
@@ -1131,8 +1299,7 @@
       document.getElementById("warningsBox").innerHTML = warns.map((w) => `<div class="alert-box alert-box--warn">⚠️ ${w}</div>`).join("");
 
       const color = RISK_COLORS[r.riskLevel];
-      const banner = document.getElementById("riskBanner");
-      banner.style.backgroundColor = color;
+      document.getElementById("riskBanner").style.backgroundColor = color;
       document.getElementById("riskLevel").textContent = r.riskLevel;
       document.getElementById("riskSub").textContent =
         `Нарушено метаболических звеньев: ${r.links} из 5 · критерий ожирения: ${r.hasWaist ? "окружность талии" : "ИМТ"}`;
@@ -1151,7 +1318,7 @@
       document.getElementById("linksGrid").innerHTML = r.blockCards.map((c) => `
         <div class="ms-card ms-card--sev${c.sev}">
           <div class="ms-card__title">${icons[c.sev]} ${c.name}</div>
-          <div class="ms-card__body"><strong>${c.val}</strong><br><span style="color:#6b7280;font-size:12px;">Референс: ${c.ref}</span></div>
+          <div class="ms-card__body"><strong>${c.val}</strong><br><span class="hint">Референс: ${c.ref}</span></div>
         </div>
       `).join("");
 
@@ -1199,7 +1366,6 @@
       `;
     }
 
-    // Демо-кнопки
     const demoContainer = document.getElementById("demoButtons");
     DEMO_PROFILES.forEach((prof) => {
       const btn = document.createElement("button");
@@ -1230,8 +1396,7 @@
     });
 
     document.getElementById("btnReset").addEventListener("click", () => {
-      const def = DEMO_PROFILES[0];
-      Object.entries(def).forEach(([k, v]) => {
+      Object.entries(DEMO_PROFILES[0]).forEach(([k, v]) => {
         const el = document.getElementById(k);
         if (el) el.value = v;
       });
@@ -1240,15 +1405,565 @@
       document.getElementById("simTg").value = 0;
       renderResults();
     });
-
     document.getElementById("btnPrint").addEventListener("click", () => window.print());
+    ["simWl", "simGl", "simTg"].forEach((id) => document.getElementById(id).addEventListener("input", updateSimulator));
 
-    ["simWl", "simGl", "simTg"].forEach((id) => {
-      document.getElementById(id).addEventListener("input", updateSimulator);
+    renderResults();
+
+    // =====================================================================
+    // 7. Клиентский CSV-парсер + Пакетный скрининг + Статистика когорты
+    // =====================================================================
+    const REQUIRED_COLS = [
+      "sex", "weight_kg", "height_cm", "glucose_mmol",
+      "triglycerides_mmol", "hdl_mmol", "systolic_mmhg", "diastolic_mmhg",
+    ];
+
+    let activeCohort = [];
+    let activeCohortName = "data/sample_cohort.csv";
+
+    function parseCsvText(text) {
+      const clean = text.replace(/^\uFEFF/, "").trim();
+      const lines = clean.split(/\r?\n/).filter((l) => l.trim().length > 0);
+      if (lines.length < 2) throw new Error("CSV должен содержать заголовок и хотя бы одну строку данных.");
+      const delim = (lines[0].split(";").length > lines[0].split(",").length) ? ";" : ",";
+      const headers = lines[0].split(delim).map((h) => h.trim().replace(/^"|"$/g, ""));
+
+      const missing = REQUIRED_COLS.filter((c) => !headers.includes(c));
+      if (missing.length > 0) {
+        throw new Error(`В файле отсутствуют обязательные колонки: ${missing.join(", ")}`);
+      }
+
+      const enriched = [];
+      for (let i = 1; i < lines.length; i++) {
+        const parts = lines[i].split(delim).map((v) => v.trim().replace(/^"|"$/g, ""));
+        if (parts.length < headers.length) continue;
+        const row = {};
+        headers.forEach((h, idx) => { row[h] = parts[idx]; });
+        const patient = {
+          patient_id: row.patient_id || `P${String(i).padStart(3, "0")}`,
+          sex: String(row.sex).trim().toUpperCase(),
+          age: row.age ? Number(row.age) : null,
+          height_cm: Number(row.height_cm),
+          weight_kg: Number(row.weight_kg),
+          waist_cm: row.waist_cm ? Number(row.waist_cm) : 0,
+          glucose_mmol: Number(row.glucose_mmol),
+          triglycerides_mmol: Number(row.triglycerides_mmol),
+          hdl_mmol: Number(row.hdl_mmol),
+          systolic_mmhg: Number(row.systolic_mmhg),
+          diastolic_mmhg: Number(row.diastolic_mmhg),
+        };
+        if (Number.isNaN(patient.height_cm) || Number.isNaN(patient.glucose_mmol)) continue;
+        const res = evaluatePatient(patient);
+        enriched.push({
+          ...patient,
+          bmi: Number(res.bmi.toFixed(2)),
+          tyg_index: Number(res.tyg.toFixed(3)),
+          tg_hdl_ratio: Number(res.tgHdl.toFixed(3)),
+          map_mmhg: Number(res.map.toFixed(1)),
+          risk_level: res.riskLevel,
+          disturbed_links: res.links,
+          abn_hdl: res.abnHdl ? 1 : 0,
+          abn_anthro: res.abnAnthro ? 1 : 0,
+          abn_bp: res.abnBp ? 1 : 0,
+        });
+      }
+      if (enriched.length === 0) throw new Error("Не удалось распознать валидные числовые строки в CSV.");
+      return enriched;
+    }
+
+    function drawBatchDonut(counts) {
+      const svg = document.getElementById("batchDonutSvg");
+      const total = Object.values(counts).reduce((a, b) => a + b, 0);
+      const cx = 110, cy = 120, r = 74;
+      const circ = 2 * Math.PI * r;
+      let acc = 0;
+
+      const slices = RISK_ORDER.map((lvl) => {
+        const val = counts[lvl] || 0;
+        const frac = total > 0 ? val / total : 0;
+        const dash = frac * circ;
+        const offset = -acc * circ;
+        acc += frac;
+        return `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${RISK_COLORS[lvl]}" stroke-width="34"
+                  stroke-dasharray="${dash.toFixed(2)} ${circ.toFixed(2)}" stroke-dashoffset="${offset.toFixed(2)}"
+                  transform="rotate(-90 ${cx} ${cy})" />`;
+      }).join("");
+
+      const legend = RISK_ORDER.map((lvl, idx) => {
+        const val = counts[lvl] || 0;
+        const pct = total > 0 ? ((val / total) * 100).toFixed(1) : "0.0";
+        const y = 62 + idx * 34;
+        return `
+          <rect x="215" y="${y - 10}" width="12" height="12" rx="3" fill="${RISK_COLORS[lvl]}" />
+          <text x="233" y="${y}" font-size="11.5" font-weight="600" fill="currentColor">${lvl}</text>
+          <text x="233" y="${y + 13}" font-size="10.5" fill="#64748b">${val} (${pct}%)</text>
+        `;
+      }).join("");
+
+      svg.innerHTML = `
+        ${slices}
+        <text x="${cx}" y="${cy - 4}" text-anchor="middle" font-size="22" font-weight="800" fill="currentColor">${total}</text>
+        <text x="${cx}" y="${cy + 14}" text-anchor="middle" font-size="11" fill="#64748b">пациентов</text>
+        ${legend}
+      `;
+    }
+
+    function renderBatchDashboard(rows, name) {
+      activeCohort = rows;
+      activeCohortName = name;
+
+      const n = rows.length;
+      const msCount = rows.filter((r) => r.disturbed_links >= 3).length;
+      const meanTyg = rows.reduce((s, r) => s + r.tyg_index, 0) / n;
+      const meanTgHdl = rows.reduce((s, r) => s + r.tg_hdl_ratio, 0) / n;
+
+      document.getElementById("batchMetrics").innerHTML = `
+        <div class="metric-box"><div class="metric-box__label">Пациентов</div><div class="metric-box__val">${n}</div><div class="metric-box__delta">${name}</div></div>
+        <div class="metric-box"><div class="metric-box__label">Синдром (≥ 3 звеньев)</div><div class="metric-box__val">${msCount}</div><div class="metric-box__delta">${((msCount / n) * 100).toFixed(1)}% выборки</div></div>
+        <div class="metric-box"><div class="metric-box__label">Средний TyG</div><div class="metric-box__val">${meanTyg.toFixed(2)}</div><div class="metric-box__delta">Суррогат ИР</div></div>
+        <div class="metric-box"><div class="metric-box__label">Среднее ТГ/ЛПВП</div><div class="metric-box__val">${meanTgHdl.toFixed(2)}</div><div class="metric-box__delta">Атерогенность</div></div>
+      `;
+
+      const counts = {};
+      RISK_ORDER.forEach((l) => { counts[l] = 0; });
+      rows.forEach((r) => { counts[r.risk_level] = (counts[r.risk_level] || 0) + 1; });
+      drawBatchDonut(counts);
+
+      document.getElementById("batchSummaryText").textContent =
+        `Обработано записей: ${n}. Выявлено лиц с высоким/очень высоким риском (≥ 3 нарушенных звеньев): ${msCount} (${((msCount / n) * 100).toFixed(1)}%). Данные автоматически доступны во вкладке «Аналитика когорты».`;
+
+      const head = rows.slice(0, 25);
+      document.getElementById("batchTableWrap").innerHTML = `
+        <table>
+          <thead><tr><th>ID</th><th>Пол</th><th>ИМТ</th><th>TyG</th><th>ТГ/ЛПВП</th><th>Звеньев</th><th>Категория риска</th></tr></thead>
+          <tbody>
+            ${head.map((r) => `
+              <tr>
+                <td>${r.patient_id}</td><td>${r.sex}</td><td>${r.bmi.toFixed(1)}</td>
+                <td>${r.tyg_index.toFixed(2)}</td><td>${r.tg_hdl_ratio.toFixed(2)}</td>
+                <td>${r.disturbed_links} / 5</td>
+                <td><strong style="color:${RISK_COLORS[r.risk_level]}">${r.risk_level}</strong></td>
+              </tr>`).join("")}
+          </tbody>
+        </table>
+      `;
+      document.getElementById("batchResults").hidden = false;
+      renderCohortAnalytics(rows, name);
+    }
+
+    function handleCsvContent(text, filename) {
+      const errBox = document.getElementById("batchError");
+      errBox.innerHTML = "";
+      try {
+        const parsed = parseCsvText(text);
+        renderBatchDashboard(parsed, filename);
+      } catch (err) {
+        errBox.innerHTML = `<div class="alert-box alert-box--warn">⚠️ ${err.message}</div>`;
+      }
+    }
+
+    document.getElementById("csvFileInput").addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => handleCsvContent(String(reader.result), file.name);
+      reader.readAsText(file, "utf-8");
     });
 
-    // Первичный расчёт по умолчанию (Профиль №5 — Выраженный МС)
-    renderResults();
+    const dropZone = document.getElementById("csvDropZone");
+    dropZone.addEventListener("dragover", (e) => { e.preventDefault(); dropZone.classList.add("dragover"); });
+    dropZone.addEventListener("dragleave", () => dropZone.classList.remove("dragover"));
+    dropZone.addEventListener("drop", (e) => {
+      e.preventDefault();
+      dropZone.classList.remove("dragover");
+      const file = e.dataTransfer.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => handleCsvContent(String(reader.result), file.name);
+      reader.readAsText(file, "utf-8");
+    });
+
+    document.getElementById("btnLoadSampleCsv").addEventListener("click", async () => {
+      const errBox = document.getElementById("batchError");
+      errBox.innerHTML = "";
+      try {
+        const resp = await fetch("data/sample_cohort.csv");
+        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+        const text = await resp.text();
+        handleCsvContent(text, "sample_cohort.csv");
+      } catch {
+        errBox.innerHTML = `<div class="alert-box alert-box--warn">⚠️ Не удалось загрузить <code>data/sample_cohort.csv</code> (при открытии через <code>file://</code> браузер блокирует <code>fetch</code> — выберите файл вручную кнопкой выше или откройте сайт на GitHub Pages).</div>`;
+      }
+    });
+
+    document.getElementById("btnExportCsv").addEventListener("click", () => {
+      if (!activeCohort.length) return;
+      const cols = ["patient_id", "sex", "age", "height_cm", "weight_kg", "bmi", "glucose_mmol", "triglycerides_mmol", "hdl_mmol", "systolic_mmhg", "diastolic_mmhg", "tyg_index", "tg_hdl_ratio", "map_mmhg", "disturbed_links", "risk_level"];
+      const csv = "\uFEFF" + [cols.join(","), ...activeCohort.map((r) => cols.map((c) => r[c] ?? "").join(","))].join("\n");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "metabolic_screening_results.csv";
+      a.click();
+    });
+
+    document.getElementById("btnGoAnalytics").addEventListener("click", () => activateTab(2));
+
+    // =====================================================================
+    // 8. Статистический движок на JS (Спирмен, ROC, Hanley-McNeil, KW, Boxplot)
+    // =====================================================================
+    function averageRanks(arr) {
+      const indexed = arr.map((v, i) => ({ v, i })).sort((a, b) => a.v - b.v);
+      const ranks = new Array(arr.length);
+      let i = 0;
+      while (i < indexed.length) {
+        let j = i;
+        while (j + 1 < indexed.length && indexed[j + 1].v === indexed[i].v) j++;
+        const avg = (i + 1 + j + 1) / 2;
+        for (let k = i; k <= j; k++) ranks[indexed[k].i] = avg;
+        i = j + 1;
+      }
+      return ranks;
+    }
+
+    function spearman(xs, ys) {
+      const rx = averageRanks(xs), ry = averageRanks(ys);
+      const mx = rx.reduce((a, b) => a + b, 0) / rx.length;
+      const my = ry.reduce((a, b) => a + b, 0) / ry.length;
+      let num = 0, dx = 0, dy = 0;
+      for (let i = 0; i < rx.length; i++) {
+        const a = rx[i] - mx, b = ry[i] - my;
+        num += a * b; dx += a * a; dy += b * b;
+      }
+      return dx * dy > 0 ? num / Math.sqrt(dx * dy) : 0;
+    }
+
+    function quantileSorted(sorted, q) {
+      if (!sorted.length) return 0;
+      const pos = q * (sorted.length - 1);
+      const lo = Math.floor(pos), hi = Math.ceil(pos);
+      return sorted[lo] * (1 - (pos - lo)) + sorted[hi] * (pos - lo);
+    }
+
+    // Аппроксимация chi2 survival (df=3) через erfc: Q(1.5, x/2)
+    function erfcApprox(x) {
+      const t = 1 / (1 + 0.3275911 * Math.abs(x));
+      const poly = t * (0.254829592 + t * (-0.284496736 + t * (1.421413741 + t * (-1.453152027 + t * 1.061405429))));
+      const val = poly * Math.exp(-x * x);
+      return x >= 0 ? val : 2 - val;
+    }
+    function chi2PvalDf(h, df) {
+      if (h <= 0) return 1;
+      if (df === 3) {
+        return Math.max(0, Math.min(1, erfcApprox(Math.sqrt(h / 2)) + Math.sqrt((2 * h) / Math.PI) * Math.exp(-h / 2)));
+      }
+      // Wilson-Hilferty для прочих df
+      const z = (Math.pow(h / df, 1 / 3) - (1 - 2 / (9 * df))) / Math.sqrt(2 / (9 * df));
+      return Math.max(0, Math.min(1, 0.5 * erfcApprox(z / Math.SQRT2)));
+    }
+
+    function kruskalWallis(groups) {
+      const nonEmpty = groups.filter((g) => g.length > 0);
+      if (nonEmpty.length < 2) return { H: 0, p: 1 };
+      const all = nonEmpty.flat();
+      const N = all.length;
+      const rk = averageRanks(all);
+      let idx = 0, hSum = 0;
+      nonEmpty.forEach((g) => {
+        let rSum = 0;
+        for (let k = 0; k < g.length; k++) rSum += rk[idx + k];
+        hSum += (rSum * rSum) / g.length;
+        idx += g.length;
+      });
+      const hRaw = (12 / (N * (N + 1))) * hSum - 3 * (N + 1);
+      const freq = {};
+      all.forEach((v) => { freq[v] = (freq[v] || 0) + 1; });
+      const tieSum = Object.values(freq).reduce((s, c) => s + (c * c * c - c), 0);
+      const denom = N > 1 ? 1 - tieSum / (N * N * N - N) : 1;
+      const H = denom > 0 ? hRaw / denom : hRaw;
+      return { H, p: chi2PvalDf(H, nonEmpty.length - 1) };
+    }
+
+    function computeRoc(rows, col, targetMode) {
+      const scores = rows.map((r) => r[col]);
+      const y = rows.map((r) => targetMode === "ms"
+        ? (r.disturbed_links >= 3 ? 1 : 0)
+        : ((r.abn_hdl + r.abn_anthro + r.abn_bp) >= 2 ? 1 : 0));
+
+      const nPos = y.filter((v) => v === 1).length;
+      const nNeg = y.length - nPos;
+      if (nPos === 0 || nNeg === 0) {
+        return { auc: NaN, ciL: NaN, ciH: NaN, thr: NaN, se: NaN, sp: NaN, j: NaN, fpr: [0, 1], tpr: [0, 1], nPos, nNeg };
+      }
+
+      const rk = averageRanks(scores);
+      let rPos = 0;
+      for (let i = 0; i < y.length; i++) if (y[i] === 1) rPos += rk[i];
+      const auc = (rPos - (nPos * (nPos + 1)) / 2) / (nPos * nNeg);
+
+      const q1 = auc / (2 - auc), q2 = (2 * auc * auc) / (1 + auc);
+      const seAuc = Math.sqrt((auc * (1 - auc) + (nPos - 1) * (q1 - auc * auc) + (nNeg - 1) * (q2 - auc * auc)) / (nPos * nNeg));
+      const ciL = Math.max(0, auc - 1.96 * seAuc), ciH = Math.min(1, auc + 1.96 * seAuc);
+
+      const order = scores.map((v, i) => ({ v, y: y[i] })).sort((a, b) => b.v - a.v);
+      const fpr = [0], tpr = [0];
+      let tp = 0, fp = 0;
+      order.forEach((item) => {
+        if (item.y === 1) tp++; else fp++;
+        fpr.push(fp / nNeg);
+        tpr.push(tp / nPos);
+      });
+
+      const uniq = Array.from(new Set(scores)).sort((a, b) => b - a);
+      let bestJ = -1, bestThr = uniq[0], bestSe = 0, bestSp = 0;
+      uniq.forEach((t) => {
+        let tpN = 0, tnN = 0;
+        for (let i = 0; i < scores.length; i++) {
+          if (scores[i] >= t && y[i] === 1) tpN++;
+          if (scores[i] < t && y[i] === 0) tnN++;
+        }
+        const se = tpN / nPos, sp = tnN / nNeg, j = se + sp - 1;
+        if (j > bestJ) { bestJ = j; bestThr = t; bestSe = se; bestSp = sp; }
+      });
+
+      return { auc, ciL, ciH, thr: bestThr, se: bestSe, sp: bestSp, j: bestJ, fpr, tpr, nPos, nNeg };
+    }
+
+    function drawRocChart(results) {
+      const svg = document.getElementById("rocSvg");
+      const padL = 44, padR = 14, padT = 14, padB = 38, w = 380, h = 300;
+      const pw = w - padL - padR, ph = h - padT - padB;
+      const xP = (v) => padL + v * pw;
+      const yP = (v) => padT + (1 - v) * ph;
+      const palette = ["#006d77", "#e76f51", "#2a9d8f", "#d97706", "#3b82f6"];
+
+      const grid = [0, 0.25, 0.5, 0.75, 1].map((t) => `
+        <line x1="${xP(t)}" y1="${padT}" x2="${xP(t)}" y2="${padT + ph}" stroke="#cbd5e1" stroke-opacity="0.4" />
+        <line x1="${padL}" y1="${yP(t)}" x2="${padL + pw}" y2="${yP(t)}" stroke="#cbd5e1" stroke-opacity="0.4" />
+        <text x="${xP(t)}" y="${padT + ph + 14}" text-anchor="middle" font-size="9.5" fill="#64748b">${t.toFixed(2)}</text>
+        <text x="${padL - 6}" y="${yP(t) + 3}" text-anchor="end" font-size="9.5" fill="#64748b">${t.toFixed(2)}</text>
+      `).join("");
+
+      const curves = results.map((res, idx) => {
+        const pts = res.fpr.map((f, i) => `${xP(f).toFixed(1)},${yP(res.tpr[i]).toFixed(1)}`).join(" ");
+        return `<polyline fill="none" stroke="${palette[idx % palette.length]}" stroke-width="${res.col === "tyg_index" ? 3 : 1.8}" points="${pts}" />`;
+      }).join("");
+
+      const tygRes = results.find((r) => r.col === "tyg_index");
+      const optDot = tygRes && !Number.isNaN(tygRes.sp)
+        ? `<circle cx="${xP(1 - tygRes.sp).toFixed(1)}" cy="${yP(tygRes.se).toFixed(1)}" r="4.5" fill="#c62828" stroke="#ffffff" stroke-width="1.5" />`
+        : "";
+
+      const legend = results.map((r, i) => `
+        <g transform="translate(${xP(0.45)}, ${yP(0.32) + i * 15})">
+          <line x1="0" y1="-3" x2="14" y2="-3" stroke="${palette[i % palette.length]}" stroke-width="2.5" />
+          <text x="19" y="0" font-size="9.5" font-weight="600" fill="currentColor">${r.label}: ${Number.isNaN(r.auc) ? "—" : r.auc.toFixed(3)}</text>
+        </g>
+      `).join("");
+
+      svg.innerHTML = `
+        ${grid}
+        <rect x="${padL}" y="${padT}" width="${pw}" height="${ph}" fill="none" stroke="#94a3b8" />
+        <line x1="${xP(0)}" y1="${yP(0)}" x2="${xP(1)}" y2="${yP(1)}" stroke="#94a3b8" stroke-dasharray="4 4" />
+        ${curves}${optDot}${legend}
+        <text x="${padL + pw / 2}" y="${h - 6}" text-anchor="middle" font-size="10.5" fill="currentColor">1 − Специфичность (FPR)</text>
+        <text x="13" y="${padT + ph / 2}" text-anchor="middle" font-size="10.5" fill="currentColor" transform="rotate(-90 13 ${padT + ph / 2})">Чувствительность (TPR)</text>
+      `;
+    }
+
+    function drawBoxplot(rows, col, label) {
+      const svg = document.getElementById("boxplotSvg");
+      const padL = 46, padR = 14, padT = 18, padB = 34, w = 380, h = 260;
+      const pw = w - padL - padR, ph = h - padT - padB;
+
+      const valsAll = rows.map((r) => r[col]).filter((v) => !Number.isNaN(v));
+      if (!valsAll.length) return;
+      let minV = Math.min(...valsAll), maxV = Math.max(...valsAll);
+      if (minV === maxV) { minV -= 1; maxV += 1; }
+      const margin = (maxV - minV) * 0.08;
+      minV -= margin; maxV += margin;
+      const yP = (v) => padT + (1 - (v - minV) / (maxV - minV)) * ph;
+
+      const yTicks = [0, 0.25, 0.5, 0.75, 1].map((t) => {
+        const val = minV + t * (maxV - minV);
+        return `
+          <line x1="${padL}" y1="${yP(val)}" x2="${padL + pw}" y2="${yP(val)}" stroke="#cbd5e1" stroke-opacity="0.4" />
+          <text x="${padL - 6}" y="${yP(val) + 3}" text-anchor="end" font-size="9.5" fill="#64748b">${val.toFixed(1)}</text>
+        `;
+      }).join("");
+
+      const boxes = RISK_ORDER.map((lvl, idx) => {
+        const sub = rows.filter((r) => r.risk_level === lvl).map((r) => r[col]).sort((a, b) => a - b);
+        const cx = padL + ((idx + 0.5) / RISK_ORDER.length) * pw;
+        if (!sub.length) {
+          return `<text x="${cx}" y="${h - 10}" text-anchor="middle" font-size="9.5" fill="currentColor">${lvl}</text>`;
+        }
+        const q25 = quantileSorted(sub, 0.25), med = quantileSorted(sub, 0.5), q75 = quantileSorted(sub, 0.75);
+        const minG = sub[0], maxG = sub[sub.length - 1];
+        const colr = RISK_COLORS[lvl];
+        const bw = 34;
+        return `
+          <line x1="${cx}" y1="${yP(minG)}" x2="${cx}" y2="${yP(maxG)}" stroke="${colr}" stroke-width="1.6" />
+          <line x1="${cx - 8}" y1="${yP(minG)}" x2="${cx + 8}" y2="${yP(minG)}" stroke="${colr}" stroke-width="1.6" />
+          <line x1="${cx - 8}" y1="${yP(maxG)}" x2="${cx + 8}" y2="${yP(maxG)}" stroke="${colr}" stroke-width="1.6" />
+          <rect x="${cx - bw / 2}" y="${yP(q75)}" width="${bw}" height="${Math.max(2, yP(q25) - yP(q75))}" fill="${colr}" fill-opacity="0.38" stroke="${colr}" stroke-width="1.8" rx="3" />
+          <line x1="${cx - bw / 2}" y1="${yP(med)}" x2="${cx + bw / 2}" y2="${yP(med)}" stroke="currentColor" stroke-width="2.2" />
+          <text x="${cx}" y="${h - 10}" text-anchor="middle" font-size="9.5" font-weight="600" fill="currentColor">${lvl.replace("Очень высокий", "Оч. выс.")}</text>
+        `;
+      }).join("");
+
+      svg.innerHTML = `
+        ${yTicks}
+        <rect x="${padL}" y="${padT}" width="${pw}" height="${ph}" fill="none" stroke="#94a3b8" />
+        ${boxes}
+        <text x="${padL + pw / 2}" y="12" text-anchor="middle" font-size="10.5" font-weight="700" fill="currentColor">${label}</text>
+      `;
+    }
+
+    function corrBgColor(r) {
+      const a = Math.min(1, Math.abs(r));
+      return r >= 0
+        ? `rgba(180, 35, 45, ${(0.12 + 0.65 * a).toFixed(2)})`
+        : `rgba(30, 100, 180, ${(0.12 + 0.65 * a).toFixed(2)})`;
+    }
+
+    function renderCohortAnalytics(rows, sourceName) {
+      document.getElementById("analyticsSourceLabel").textContent =
+        `Источник: ${sourceName} (n = ${rows.length}). Все расчёты выполняются в реальном времени в браузере.`;
+
+      const n = rows.length;
+      const msN = rows.filter((r) => r.disturbed_links >= 3).length;
+      const targetMode = document.querySelector('input[name="rocTarget"]:checked').value;
+
+      const predictors = [
+        ["tyg_index", "TyG-индекс"],
+        ["tg_hdl_ratio", "ТГ/ЛПВП"],
+        ["bmi", "ИМТ"],
+        ["systolic_mmhg", "САД"],
+        ["glucose_mmol", "Глюкоза"],
+      ];
+      const rocRes = predictors.map(([col, label]) => ({ col, label, ...computeRoc(rows, col, targetMode) }))
+        .sort((a, b) => (Number.isNaN(b.auc) ? -1 : b.auc) - (Number.isNaN(a.auc) ? -1 : a.auc));
+
+      const tyg = rocRes.find((r) => r.col === "tyg_index");
+      document.getElementById("analyticsKpis").innerHTML = `
+        <div class="metric-box"><div class="metric-box__label">Объём выборки</div><div class="metric-box__val">${n}</div><div class="metric-box__delta">${rows.filter(r => r.sex === "M").length} М · ${rows.filter(r => r.sex === "F").length} Ж</div></div>
+        <div class="metric-box"><div class="metric-box__label">Доля МС (≥ 3 звеньев)</div><div class="metric-box__val">${((msN / n) * 100).toFixed(1)}%</div><div class="metric-box__delta">${msN} из ${n} пациентов</div></div>
+        <div class="metric-box"><div class="metric-box__label">AUC (TyG)</div><div class="metric-box__val">${Number.isNaN(tyg.auc) ? "—" : tyg.auc.toFixed(3)}</div><div class="metric-box__delta">${Number.isNaN(tyg.ciL) ? "Нет обоих классов" : `95% ДИ: ${tyg.ciL.toFixed(3)}–${tyg.ciH.toFixed(3)}`}</div></div>
+        <div class="metric-box"><div class="metric-box__label">Порог TyG (Юден)</div><div class="metric-box__val">${Number.isNaN(tyg.thr) ? "—" : `≥ ${tyg.thr.toFixed(2)}`}</div><div class="metric-box__delta">${Number.isNaN(tyg.se) ? "" : `Se ${(tyg.se * 100).toFixed(1)}% · Sp ${(tyg.sp * 100).toFixed(1)}%`}</div></div>
+      `;
+
+      drawRocChart(rocRes);
+      document.getElementById("rocTableWrap").innerHTML = `
+        <table>
+          <thead><tr><th>Предиктор</th><th>AUC (95% ДИ)</th><th>Порог</th><th>Se / Sp</th><th>Юден J</th></tr></thead>
+          <tbody>
+            ${rocRes.map((r) => `
+              <tr>
+                <td><strong>${r.label}</strong></td>
+                <td>${Number.isNaN(r.auc) ? "—" : `${r.auc.toFixed(3)} (${r.ciL.toFixed(3)}–${r.ciH.toFixed(3)})`}</td>
+                <td>${Number.isNaN(r.thr) ? "—" : r.thr.toFixed(2)}</td>
+                <td>${Number.isNaN(r.se) ? "—" : `${(r.se * 100).toFixed(1)}% / ${(r.sp * 100).toFixed(1)}%`}</td>
+                <td>${Number.isNaN(r.j) ? "—" : r.j.toFixed(3)}</td>
+              </tr>`).join("")}
+          </tbody>
+        </table>
+      `;
+
+      // Тепловая карта Спирмена
+      const corrCols = [
+        ["glucose_mmol", "Глюк."],
+        ["triglycerides_mmol", "ТГ"],
+        ["hdl_mmol", "ЛПВП"],
+        ["bmi", "ИМТ"],
+        ["systolic_mmhg", "САД"],
+        ["tyg_index", "TyG"],
+        ["tg_hdl_ratio", "ТГ/ЛПВП"],
+        ["disturbed_links", "Риск"],
+      ];
+      const vecs = {};
+      corrCols.forEach(([c]) => { vecs[c] = rows.map((r) => r[c]); });
+      document.getElementById("heatmapWrap").innerHTML = `
+        <table class="heatmap-table">
+          <thead><tr><th></th>${corrCols.map(([, l]) => `<th>${l}</th>`).join("")}</tr></thead>
+          <tbody>
+            ${corrCols.map(([c1, l1]) => `
+              <tr>
+                <th>${l1}</th>
+                ${corrCols.map(([c2]) => {
+                  const val = c1 === c2 ? 1.0 : spearman(vecs[c1], vecs[c2]);
+                  return `<td style="background:${corrBgColor(val)}; font-weight:600;">${val.toFixed(2)}</td>`;
+                }).join("")}
+              </tr>`).join("")}
+          </tbody>
+        </table>
+      `;
+
+      // Boxplot
+      const boxSel = document.getElementById("boxMetricSelect");
+      drawBoxplot(rows, boxSel.value, boxSel.options[boxSel.selectedIndex].text);
+
+      // Таблица описательной статистики + Краскел-Уоллис
+      const kwMetrics = [
+        ["tyg_index", "Индекс TyG"],
+        ["tg_hdl_ratio", "Отношение ТГ/ЛПВП"],
+        ["triglycerides_mmol", "Триглицериды, ммоль/л"],
+        ["bmi", "ИМТ, кг/м²"],
+        ["systolic_mmhg", "САД, мм рт. ст."],
+        ["glucose_mmol", "Глюкоза, ммоль/л"],
+        ["diastolic_mmhg", "ДАД, мм рт. ст."],
+        ["hdl_mmol", "ХС-ЛПВП, ммоль/л"],
+      ];
+      document.getElementById("kwTableWrap").innerHTML = `
+        <table>
+          <thead>
+            <tr>
+              <th>Показатель</th>
+              ${RISK_ORDER.map((l) => `<th>${l} (n=${rows.filter(r => r.risk_level === l).length})</th>`).join("")}
+              <th>Краскел–Уоллис H (p)</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${kwMetrics.map(([col, lbl]) => {
+              const groups = RISK_ORDER.map((l) => rows.filter((r) => r.risk_level === l).map((r) => r[col]).sort((a, b) => a - b));
+              const kw = kruskalWallis(groups);
+              const pStr = kw.p < 0.001 ? "< 0.001" : kw.p.toFixed(3);
+              return `
+                <tr>
+                  <td><strong>${lbl}</strong></td>
+                  ${groups.map((g) => g.length
+                    ? `<td>${quantileSorted(g, 0.5).toFixed(2)} [${quantileSorted(g, 0.25).toFixed(2)}; ${quantileSorted(g, 0.75).toFixed(2)}]</td>`
+                    : `<td>—</td>`).join("")}
+                  <td>${kw.H.toFixed(2)} (${pStr})</td>
+                </tr>`;
+            }).join("")}
+          </tbody>
+        </table>
+      `;
+    }
+
+    document.querySelectorAll('input[name="rocTarget"]').forEach((el) => {
+      el.addEventListener("change", () => { if (activeCohort.length) renderCohortAnalytics(activeCohort, activeCohortName); });
+    });
+    document.getElementById("boxMetricSelect").addEventListener("change", (e) => {
+      if (activeCohort.length) drawBoxplot(activeCohort, e.target.value, e.target.options[e.target.selectedIndex].text);
+    });
+
+    // Автозагрузка data/sample_cohort.csv на GitHub Pages / локальном сервере
+    (async function initCohort() {
+      try {
+        const resp = await fetch("data/sample_cohort.csv");
+        if (!resp.ok) throw new Error("fetch failed");
+        const text = await resp.text();
+        const rows = parseCsvText(text);
+        activeCohort = rows;
+        activeCohortName = "data/sample_cohort.csv";
+        renderCohortAnalytics(rows, activeCohortName);
+      } catch {
+        document.getElementById("analyticsFallbackNote").innerHTML =
+          `<div class="alert-box alert-box--info">ℹ️ Для живых графиков по когорте загрузите CSV во вкладке «Пакетный скрининг (CSV)» либо откройте страницу на GitHub Pages (где <code>data/sample_cohort.csv</code> подгружается автоматически).</div>`;
+      }
+    })();
   </script>
 </body>
 </html>
