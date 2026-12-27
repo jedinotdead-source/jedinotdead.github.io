@@ -1,0 +1,1254 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Прогностическая модель оценки риска метаболического синдрома</title>
+  <style>
+    :root {
+      --teal-900: #00464d;
+      --teal-700: #006d77;
+      --teal-500: #1b8f9a;
+      --teal-100: #e0f2f1;
+      --bg: #f4f7f9;
+      --surface: rgba(255, 255, 255, 0.92);
+      --text: #1e293b;
+      --muted: #5b6b73;
+      --border: #d7e4e6;
+      --sev0: #2e7d32;
+      --sev1: #f9a825;
+      --sev2: #c62828;
+      --sev-high: #ef6c00;
+      --radius: 16px;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      color: var(--text);
+      background: radial-gradient(circle at 12% 0%, #e4f3f4 0%, #f4f7f9 45%, #edf2f6 100%);
+      line-height: 1.5;
+      overflow-x: clip;
+    }
+
+    /* =====================================================================
+       Parallax Hero Section
+       ===================================================================== */
+    .parallax-hero {
+      position: relative;
+      overflow: clip;
+      min-height: 360px;
+      display: grid;
+      place-items: center;
+      padding: 40px 20px 56px;
+      background: linear-gradient(135deg, #003e45 0%, #006d77 54%, #1f95a0 100%);
+      color: #ffffff;
+      box-shadow: 0 18px 42px rgba(0, 70, 77, 0.22);
+    }
+
+    .p-layer {
+      position: absolute;
+      inset: -12% 0;
+      pointer-events: none;
+      will-change: transform;
+    }
+
+    .p-layer--grid {
+      background-image: radial-gradient(rgba(255, 255, 255, 0.16) 1px, transparent 1px);
+      background-size: 24px 24px;
+      opacity: 0.55;
+    }
+
+    .p-layer--orbs::before,
+    .p-layer--orbs::after {
+      content: "";
+      position: absolute;
+      border-radius: 999px;
+    }
+
+    .p-layer--orbs::before {
+      width: 340px;
+      height: 340px;
+      top: -90px;
+      right: 6%;
+      background: radial-gradient(circle, rgba(100, 255, 218, 0.30) 0%, rgba(100, 255, 218, 0) 70%);
+    }
+
+    .p-layer--orbs::after {
+      width: 280px;
+      height: 280px;
+      bottom: -80px;
+      left: 8%;
+      background: radial-gradient(circle, rgba(255, 255, 255, 0.24) 0%, rgba(255, 255, 255, 0) 70%);
+    }
+
+    .p-layer--wave {
+      inset: auto 0 0 0;
+      height: 92px;
+      opacity: 0.28;
+    }
+
+    .hero-inner {
+      position: relative;
+      z-index: 2;
+      max-width: 1120px;
+      width: 100%;
+      display: grid;
+      grid-template-columns: 96px 1fr 96px;
+      gap: 20px;
+      align-items: center;
+      text-align: center;
+    }
+
+    .hero-logo {
+      width: 88px;
+      height: 88px;
+      object-fit: contain;
+      background: rgba(255, 255, 255, 0.92);
+      border-radius: 16px;
+      padding: 8px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.16);
+      justify-self: center;
+    }
+
+    .hero-logo--fallback {
+      display: none;
+      width: 88px;
+      height: 88px;
+      place-items: center;
+      border: 1px dashed rgba(255, 255, 255, 0.45);
+      border-radius: 16px;
+      font-size: 11px;
+      color: #e0f2f1;
+      padding: 6px;
+    }
+
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 15px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.15);
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      backdrop-filter: blur(8px);
+      font-size: 0.8rem;
+      font-weight: 600;
+      margin-bottom: 10px;
+    }
+
+    .pulse-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #64ffda;
+    }
+
+    .hero-title {
+      margin: 0 0 8px;
+      font-size: clamp(1.35rem, 2.5vw, 2.05rem);
+      font-weight: 800;
+      line-height: 1.22;
+      letter-spacing: -0.01em;
+    }
+
+    .hero-sub {
+      margin: 0;
+      font-size: 0.95rem;
+      color: rgba(255, 255, 255, 0.92);
+    }
+
+    .hero-dept {
+      margin: 4px 0 0;
+      font-size: 0.84rem;
+      color: rgba(224, 242, 241, 0.82);
+    }
+
+    /* =====================================================================
+       Main Container & Accessible Tabs
+       ===================================================================== */
+    .container {
+      max-width: 1180px;
+      margin: -24px auto 48px;
+      padding: 0 18px;
+      position: relative;
+      z-index: 3;
+    }
+
+    .tablist {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      background: #ffffff;
+      border-radius: 16px;
+      padding: 8px 12px;
+      box-shadow: 0 10px 28px rgba(15, 23, 42, 0.08);
+      border: 1px solid var(--border);
+      margin-bottom: 20px;
+    }
+
+    .tablist [role="tab"] {
+      position: relative;
+      flex: none;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font: inherit;
+      font-weight: 600;
+      font-size: 0.94rem;
+      padding: 10px 14px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: color 0.16s ease, background-color 0.16s ease;
+    }
+
+    .tablist [role="tab"]:hover {
+      background: var(--teal-100);
+      color: var(--teal-700);
+    }
+
+    .tablist [role="tab"][aria-selected="true"] {
+      color: var(--teal-700);
+    }
+
+    .tablist [role="tab"][aria-selected="true"]::after {
+      content: "";
+      position: absolute;
+      inset: auto 10px 0 10px;
+      border-block-end: 3px solid var(--teal-700);
+      border-radius: 2px;
+    }
+
+    .tablist [role="tab"]:focus-visible,
+    button:focus-visible,
+    input:focus-visible,
+    select:focus-visible {
+      outline: 3px solid #0b57d0;
+      outline-offset: 2px;
+    }
+
+    /* Cards & Panels */
+    .panel-card {
+      background: var(--surface);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px 24px;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.05);
+      margin-bottom: 20px;
+    }
+
+    .section-title {
+      margin: 0 0 6px;
+      color: var(--teal-700);
+      font-size: 1.25rem;
+      font-weight: 700;
+    }
+
+    .section-note {
+      margin: 0 0 16px;
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    /* Demo Profile Pills */
+    .demo-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+
+    .btn-demo {
+      border: 1px solid var(--border);
+      background: #ffffff;
+      color: var(--teal-700);
+      padding: 8px 13px;
+      border-radius: 10px;
+      font: inherit;
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.16s ease, background-color 0.16s ease, border-color 0.16s ease;
+    }
+
+    .btn-demo:hover {
+      background: var(--teal-100);
+      border-color: var(--teal-700);
+      transform: translateY(-1px);
+    }
+
+    /* Form Grid */
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 18px;
+    }
+
+    fieldset {
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 16px 16px;
+      margin: 0;
+      background: #ffffff;
+    }
+
+    legend {
+      padding: 0 8px;
+      font-weight: 700;
+      color: var(--teal-700);
+      font-size: 0.95rem;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      margin-block-end: 12px;
+    }
+
+    .field:last-child { margin-block-end: 0; }
+
+    .field label {
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .field input,
+    .field select {
+      font: inherit;
+      font-size: max(1rem, 1em);
+      min-height: 44px;
+      padding: 8px 12px;
+      border-radius: 10px;
+      border: 1px solid #b6c8cc;
+      background: #fbfdfe;
+      color: var(--text);
+    }
+
+    .field input:user-invalid {
+      border-color: var(--sev2);
+      background: #fff5f5;
+    }
+
+    .hint {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .form-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 18px;
+    }
+
+    .btn-primary {
+      background: var(--teal-700);
+      color: #ffffff;
+      border: 0;
+      border-radius: 12px;
+      padding: 12px 22px;
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+      min-height: 48px;
+      transition: transform 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .btn-primary:hover {
+      background: var(--teal-900);
+      transform: translateY(-1px);
+      box-shadow: 0 8px 18px rgba(0, 109, 119, 0.22);
+    }
+
+    .btn-secondary {
+      background: #ffffff;
+      color: var(--teal-700);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 18px;
+      font: inherit;
+      font-weight: 600;
+      cursor: pointer;
+      min-height: 48px;
+    }
+
+    .btn-secondary:hover { background: var(--teal-100); }
+
+    /* Results Dashboard */
+    .risk-banner {
+      border-radius: 16px;
+      padding: 20px;
+      text-align: center;
+      color: #ffffff;
+      box-shadow: 0 10px 26px rgba(15, 23, 42, 0.14);
+      margin-bottom: 18px;
+    }
+
+    .risk-banner__title { font-size: 0.82rem; letter-spacing: 1.5px; opacity: 0.92; }
+    .risk-banner__level { font-size: clamp(1.8rem, 4vw, 2.6rem); font-weight: 800; line-height: 1.15; margin: 4px 0; }
+    .risk-banner__sub { font-size: 0.95rem; opacity: 0.95; }
+
+    .metrics-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .metric-box {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .metric-box:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 16px rgba(0, 109, 119, 0.12);
+    }
+
+    .metric-box__label { font-size: 0.8rem; color: var(--muted); }
+    .metric-box__val { font-size: 1.38rem; font-weight: 800; color: var(--text); margin-top: 2px; }
+    .metric-box__delta { font-size: 0.8rem; font-weight: 600; margin-top: 2px; }
+
+    .charts-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 18px;
+      margin-bottom: 18px;
+    }
+
+    .chart-box {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      display: grid;
+      place-items: center;
+    }
+
+    .links-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    .ms-card {
+      background: #ffffff;
+      border-radius: 14px;
+      padding: 16px;
+      border-left: 5px solid var(--sev0);
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.05);
+      transition: transform 0.22s ease, box-shadow 0.22s ease;
+    }
+
+    .ms-card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 12px 24px rgba(0, 109, 119, 0.15);
+    }
+
+    .ms-card--sev0 { border-left-color: var(--sev0); }
+    .ms-card--sev1 { border-left-color: var(--sev1); }
+    .ms-card--sev2 { border-left-color: var(--sev2); }
+    .ms-card__title { font-weight: 700; font-size: 0.96rem; margin-bottom: 6px; }
+    .ms-card--sev0 .ms-card__title { color: var(--sev0); }
+    .ms-card--sev1 .ms-card__title { color: #b07c00; }
+    .ms-card--sev2 .ms-card__title { color: var(--sev2); }
+    .ms-card__body { font-size: 0.86rem; color: #374151; }
+
+    /* What-If Sliders */
+    .sliders-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px;
+      margin-bottom: 14px;
+    }
+
+    .slider-wrap label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.88rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    .slider-wrap input[type="range"] {
+      width: 100%;
+      accent-color: var(--teal-700);
+      cursor: pointer;
+    }
+
+    .alert-box {
+      padding: 12px 14px;
+      border-radius: 10px;
+      font-size: 0.92rem;
+      margin-top: 10px;
+      background: #e8f5e9;
+      color: #1b5e20;
+      border: 1px solid #c8e6c9;
+    }
+
+    .alert-box--info {
+      background: #e3f2fd;
+      color: #0d47a1;
+      border-color: #bbdefb;
+    }
+
+    .alert-box--warn {
+      background: #fff8e1;
+      color: #7c5800;
+      border-color: #ffe082;
+      margin-bottom: 12px;
+    }
+
+    /* Tables */
+    .table-wrap { overflow-x: auto; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+      background: #ffffff;
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    th, td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+    }
+    th {
+      background: var(--teal-100);
+      color: var(--teal-900);
+      font-weight: 700;
+    }
+
+    .disclaimer {
+      font-size: 0.84rem;
+      color: var(--muted);
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+    }
+
+    /* =====================================================================
+       Animations & Native CSS Scroll-Driven Parallax (prefers-reduced-motion)
+       ===================================================================== */
+    @media (prefers-reduced-motion: no-preference) {
+      @keyframes pulse-ring {
+        0% { box-shadow: 0 0 0 0 rgba(100, 255, 218, 0.7); }
+        70% { box-shadow: 0 0 0 9px rgba(100, 255, 218, 0); }
+        100% { box-shadow: 0 0 0 0 rgba(100, 255, 218, 0); }
+      }
+
+      @keyframes fade-up {
+        from { opacity: 0; transform: translateY(16px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
+
+      .pulse-dot { animation: pulse-ring 2.2s infinite; }
+      .animate-in { animation: fade-up 0.45s cubic-bezier(0.22, 1, 0.36, 1) both; }
+
+      @supports ((animation-timeline: view()) and (animation-range: entry)) {
+        @keyframes p-shift {
+          from { transform: translateY(calc(var(--p-offset, 40px) * -0.35)); }
+          to { transform: translateY(var(--p-offset, 40px)); }
+        }
+
+        @keyframes reveal-on-scroll {
+          from { opacity: 0; transform: translateY(24px) scale(0.985); }
+          to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        .parallax-hero { view-timeline: --hero-tl; }
+        .p-layer--grid {
+          --p-offset: 40px;
+          animation: p-shift linear both;
+          animation-timeline: --hero-tl;
+        }
+        .p-layer--orbs {
+          --p-offset: 75px;
+          animation: p-shift linear both;
+          animation-timeline: --hero-tl;
+        }
+        .p-layer--wave {
+          --p-offset: 24px;
+          animation: p-shift linear both;
+          animation-timeline: --hero-tl;
+        }
+        .scroll-reveal {
+          animation: reveal-on-scroll linear both;
+          animation-timeline: view();
+          animation-range: entry 0% entry 28%;
+        }
+      }
+    }
+
+    @media (max-width: 720px) {
+      .hero-inner { grid-template-columns: 1fr; }
+      .hero-logo, .hero-logo--fallback { display: none !important; }
+    }
+
+    @media print {
+      body { background: #ffffff; }
+      .parallax-hero { background: #006d77 !important; color: #000000; box-shadow: none; padding: 14px; min-height: auto; }
+      .p-layer, .tablist, .demo-bar, .form-actions, .sliders-wrap-hide, .no-print { display: none !important; }
+      .container { margin: 0; max-width: 100%; }
+      .panel-card { box-shadow: none; border: 1px solid #cbd5e1; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Многослойный Parallax Hero -->
+  <header class="parallax-hero" id="parallaxHero">
+    <div class="p-layer p-layer--grid" data-depth="0.18"></div>
+    <div class="p-layer p-layer--orbs" data-depth="0.34"></div>
+    <svg class="p-layer p-layer--wave" data-depth="0.12" viewBox="0 0 1200 100" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M0,65 L180,65 L210,65 L226,22 L242,84 L258,12 L274,72 L292,65 L540,65 L568,65 L584,26 L600,82 L616,14 L632,70 L650,65 L910,65 L938,65 L954,24 L970,82 L986,16 L1002,70 L1020,65 L1200,65"
+            fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+    </svg>
+    <div class="hero-inner">
+      <div>
+        <img class="hero-logo" src="assets/logos/university_logo.png" alt="Логотип АГУ им. В. Н. Татищева"
+             onerror="this.style.display='none'; this.nextElementSibling.style.display='grid';" />
+        <div class="hero-logo--fallback">АГУ<br>им. В. Н. Татищева</div>
+      </div>
+      <div>
+        <div class="hero-badge">
+          <span class="pulse-dot"></span>
+          <span>Экспресс-скрининг за 1 минуту · IDF / JIS / ВНОК · индекс TyG</span>
+        </div>
+        <h1 class="hero-title">Прогностическая модель оценки риска метаболического синдрома</h1>
+        <p class="hero-sub">Астраханский государственный университет им. В. Н. Татищева</p>
+        <p class="hero-dept">Агро-биологический факультет · кафедра фундаментальной биологии и биомедицины</p>
+      </div>
+      <div>
+        <img class="hero-logo" src="assets/logos/faculty_logo.png" alt="Логотип факультета"
+             onerror="this.style.display='none'; this.nextElementSibling.style.display='grid';" />
+        <div class="hero-logo--fallback">Агро-биологический<br>факультет</div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Вкладки -->
+    <div class="tablist no-print" role="tablist" aria-label="Разделы сервиса">
+      <button type="button" role="tab" id="tab-btn-calc" aria-selected="true" aria-controls="panel-calc">✍️ Экспресс-оценка и симулятор</button>
+      <button type="button" role="tab" id="tab-btn-analytics" aria-selected="false" aria-controls="panel-analytics">🔬 Аналитика когорты (n = 150)</button>
+      <button type="button" role="tab" id="tab-btn-method" aria-selected="false" aria-controls="panel-method">📚 Методология (IDF / TyG)</button>
+    </div>
+
+    <!-- ===================================================================
+         ВКЛАДКА 1: Калькулятор + Демо-профили + Симулятор
+         =================================================================== -->
+    <section id="panel-calc" role="tabpanel" aria-labelledby="tab-btn-calc">
+      <div class="panel-card animate-in">
+        <h2 class="section-title">Быстрые клинические профили и ручной ввод</h2>
+        <p class="section-note">Выберите один из 6 контрольных профилей или введите показатели с бланка анализов и нажмите «Рассчитать риск».</p>
+
+        <div class="demo-bar no-print" id="demoButtons"></div>
+
+        <form id="msForm" aria-labelledby="tab-btn-calc">
+          <div class="form-grid">
+            <fieldset>
+              <legend>1. Общие данные и антропометрия</legend>
+              <div class="field">
+                <label for="sex">Пол</label>
+                <select id="sex" name="sex">
+                  <option value="M">Мужской</option>
+                  <option value="F">Женский</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="age">Возраст, лет</label>
+                <input type="number" id="age" name="age" min="18" max="100" step="1" value="55" required />
+              </div>
+              <div class="field">
+                <label for="height_cm">Рост, см</label>
+                <input type="number" id="height_cm" name="height_cm" min="120" max="220" step="0.5" value="175" required />
+              </div>
+              <div class="field">
+                <label for="weight_kg">Масса тела, кг</label>
+                <input type="number" id="weight_kg" name="weight_kg" min="30" max="250" step="0.5" value="105" required />
+              </div>
+              <div class="field">
+                <label for="waist_cm">Окружность талии, см (0 = по ИМТ)</label>
+                <input type="number" id="waist_cm" name="waist_cm" min="0" max="200" step="1" value="0" />
+                <span class="hint">Если &gt; 0 — критерий IDF/ВНОК: ≥ 94 см (М) / ≥ 80 см (Ж)</span>
+              </div>
+            </fieldset>
+
+            <fieldset>
+              <legend>2–3. Углеводный и липидный профиль</legend>
+              <div class="field">
+                <label for="glucose_mmol">Глюкоза натощак, ммоль/л</label>
+                <input type="number" id="glucose_mmol" name="glucose_mmol" min="1.5" max="30" step="0.1" value="6.2" required />
+                <span class="hint">Норма &lt; 5.6 ммоль/л</span>
+              </div>
+              <div class="field">
+                <label for="triglycerides_mmol">Триглицериды, ммоль/л</label>
+                <input type="number" id="triglycerides_mmol" name="triglycerides_mmol" min="0.2" max="12" step="0.1" value="2.2" required />
+                <span class="hint">Норма &lt; 1.7 ммоль/л</span>
+              </div>
+              <div class="field">
+                <label for="hdl_mmol">Холестерин ЛПВП, ммоль/л</label>
+                <input type="number" id="hdl_mmol" name="hdl_mmol" min="0.2" max="3.5" step="0.05" value="0.95" required />
+                <span class="hint">Норма ≥ 1.0 (М) / ≥ 1.3 (Ж) ммоль/л</span>
+              </div>
+            </fieldset>
+
+            <fieldset>
+              <legend>4. Сосудистое русло (АД)</legend>
+              <div class="field">
+                <label for="systolic_mmhg">Систолическое АД (САД), мм рт. ст.</label>
+                <input type="number" id="systolic_mmhg" name="systolic_mmhg" min="70" max="250" step="1" value="125" required />
+                <span class="hint">Порог МС ≥ 130 мм рт. ст.</span>
+              </div>
+              <div class="field">
+                <label for="diastolic_mmhg">Диастолическое АД (ДАД), мм рт. ст.</label>
+                <input type="number" id="diastolic_mmhg" name="diastolic_mmhg" min="40" max="150" step="1" value="80" required />
+                <span class="hint">Порог МС ≥ 85 мм рт. ст.</span>
+              </div>
+            </fieldset>
+          </div>
+
+          <div class="form-actions no-print">
+            <button type="submit" class="btn-primary">🩺 Рассчитать риск метаболического синдрома</button>
+            <button type="button" class="btn-secondary" id="btnReset">↺ Сбросить</button>
+            <button type="button" class="btn-secondary" id="btnPrint">🖨️ Печать / Сохранить PDF</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Блок результатов -->
+      <div class="panel-card scroll-reveal" id="resultsSection" aria-live="polite">
+        <div id="warningsBox"></div>
+        <div id="riskBanner" class="risk-banner">
+          <div class="risk-banner__title">ИНТЕГРАЛЬНЫЙ РИСК МЕТАБОЛИЧЕСКОГО СИНДРОМА</div>
+          <div class="risk-banner__level" id="riskLevel">—</div>
+          <div class="risk-banner__sub" id="riskSub">—</div>
+        </div>
+
+        <div class="metrics-row" id="metricsRow"></div>
+
+        <div class="charts-grid">
+          <div class="chart-box">
+            <div style="font-weight:700; color:#006d77; margin-bottom:6px;">Индекс метаболической тяжести (0–100)</div>
+            <svg id="gaugeSvg" viewBox="0 0 280 175" width="100%" style="max-width:320px;" aria-label="Спидометр риска"></svg>
+          </div>
+          <div class="chart-box">
+            <div style="font-weight:700; color:#006d77; margin-bottom:6px;">Лепестковый профиль отклонений</div>
+            <svg id="radarSvg" viewBox="0 0 320 260" width="100%" style="max-width:340px;" aria-label="Лепестковая диаграмма"></svg>
+          </div>
+        </div>
+
+        <h3 class="section-title" style="font-size:1.08rem; margin-bottom:12px;">Статус 4 метаболических звеньев</h3>
+        <div class="links-grid" id="linksGrid"></div>
+
+        <div class="sliders-wrap-hide" style="border-top:1px solid var(--border); padding-top:16px; margin-top:8px;">
+          <h3 class="section-title" style="font-size:1.08rem;">Симулятор «Что если?»: модификация образа жизни</h3>
+          <p class="section-note">Смоделируйте снижение массы тела, гликемии натощак и триглицеридов — пересчёт TyG и категории риска происходит мгновенно.</p>
+          <div class="sliders-grid">
+            <div class="slider-wrap">
+              <label for="simWl"><span>Снижение массы тела</span><span id="simWlVal">0%</span></label>
+              <input type="range" id="simWl" min="0" max="15" step="1" value="0" />
+            </div>
+            <div class="slider-wrap">
+              <label for="simGl"><span>Снижение глюкозы</span><span id="simGlVal">0.0 ммоль/л</span></label>
+              <input type="range" id="simGl" min="0" max="2.0" step="0.1" value="0" />
+            </div>
+            <div class="slider-wrap">
+              <label for="simTg"><span>Снижение триглицеридов</span><span id="simTgVal">0%</span></label>
+              <input type="range" id="simTg" min="0" max="40" step="5" value="0" />
+            </div>
+          </div>
+          <div id="simOutput"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         ВКЛАДКА 2: Научная аналитика когорты (n = 150)
+         =================================================================== -->
+    <section id="panel-analytics" role="tabpanel" aria-labelledby="tab-btn-analytics" hidden>
+      <div class="panel-card animate-in">
+        <h2 class="section-title">Результаты апробации на выборке (n = 150)</h2>
+        <p class="section-note">Сводные метрики по демо-когорте <code>data/sample_cohort.csv</code> (6 контрольных профилей + 144 наблюдения структурной модели, <code>seed = 42</code>).</p>
+
+        <div class="metrics-row">
+          <div class="metric-box"><div class="metric-box__label">Объём выборки</div><div class="metric-box__val">150</div><div class="metric-box__delta">86 М (57.3%) · 64 Ж (42.7%)</div></div>
+          <div class="metric-box"><div class="metric-box__label">Доля МС (≥ 3 звеньев)</div><div class="metric-box__val">27.3%</div><div class="metric-box__delta">41 пациент из 150</div></div>
+          <div class="metric-box"><div class="metric-box__label">AUC индекса TyG</div><div class="metric-box__val">0.977</div><div class="metric-box__delta">95% ДИ: 0.945–1.000</div></div>
+          <div class="metric-box"><div class="metric-box__label">Порог TyG (Юден)</div><div class="metric-box__val">≥ 8.87</div><div class="metric-box__delta">Se = 100.0% · Sp = 89.9%</div></div>
+        </div>
+
+        <h3 class="section-title" style="font-size:1.05rem;">Межгрупповые различия (Me [Q25; Q75], Краскел–Уоллис)</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Показатель</th><th>Низкий (n=72)</th><th>Умеренный (n=37)</th><th>Высокий (n=30)</th><th>Очень высокий (n=11)</th><th>H (p)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td>Возраст, лет</td><td>44.0 [32.0; 52.0]</td><td>49.0 [42.0; 63.0]</td><td>49.0 [36.8; 57.0]</td><td>50.0 [40.0; 58.0]</td><td>9.19 (0.027)</td></tr>
+              <tr><td>ИМТ, кг/м²</td><td>21.07 [19.16; 22.51]</td><td>24.69 [22.77; 25.82]</td><td>27.80 [26.33; 28.80]</td><td>29.98 [28.71; 32.76]</td><td>95.29 (&lt;0.001)</td></tr>
+              <tr><td>Глюкоза, ммоль/л</td><td>4.31 [3.95; 4.75]</td><td>4.96 [4.70; 5.33]</td><td>5.42 [5.14; 5.76]</td><td>6.10 [5.97; 6.41]</td><td>77.67 (&lt;0.001)</td></tr>
+              <tr><td>Триглицериды, ммоль/л</td><td>0.66 [0.40; 0.91]</td><td>1.31 [1.07; 1.73]</td><td>2.47 [2.20; 3.43]</td><td>3.67 [2.88; 4.78]</td><td>101.68 (&lt;0.001)</td></tr>
+              <tr><td>ХС-ЛПВП, ммоль/л</td><td>1.56 [1.39; 1.80]</td><td>1.30 [1.11; 1.47]</td><td>1.12 [0.98; 1.39]</td><td>0.87 [0.73; 1.14]</td><td>55.92 (&lt;0.001)</td></tr>
+              <tr><td>САД, мм рт. ст.</td><td>102.0 [93.0; 111.0]</td><td>124.0 [113.0; 131.0]</td><td>135.5 [129.0; 139.0]</td><td>142.0 [131.5; 151.5]</td><td>91.05 (&lt;0.001)</td></tr>
+              <tr><td>Индекс TyG</td><td>7.71 [7.19; 8.13]</td><td>8.60 [8.30; 8.91]</td><td>9.28 [9.13; 9.63]</td><td>9.84 [9.57; 10.13]</td><td>103.61 (&lt;0.001)</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="panel-card scroll-reveal">
+        <h3 class="section-title" style="font-size:1.05rem;">Сравнительный ROC-анализ предикторов (МС vs независимый таргет)</h3>
+        <p class="section-note">Проверка без круговой утечки: независимый таргет включает нарушения только не-гликемических и не-триглицеридных звеньев (ИМТ, АД, ХС-ЛПВП).</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Предиктор</th><th>AUC (композитный МС ≥ 3)</th><th>AUC (независимый таргет: ИМТ + АД + ЛПВП)</th><th>Корреляция Спирмена с баллом риска</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><strong>Индекс TyG</strong></td><td><strong>0.977</strong></td><td><strong>0.928</strong></td><td>r<sub>s</sub> = 0.842 (p &lt; 0.001)</td></tr>
+              <tr><td>Отношение ТГ/ЛПВП</td><td>0.972</td><td>0.921</td><td>r<sub>s</sub> = 0.834 (p &lt; 0.001)</td></tr>
+              <tr><td>ИМТ, кг/м²</td><td>0.968</td><td>0.977</td><td>r<sub>s</sub> = 0.806 (p &lt; 0.001)</td></tr>
+              <tr><td>САД, мм рт. ст.</td><td>0.918</td><td>0.933</td><td>r<sub>s</sub> = 0.775 (p &lt; 0.001)</td></tr>
+              <tr><td>Глюкоза натощак</td><td>0.903</td><td>0.873</td><td>r<sub>s</sub> = 0.737 (p &lt; 0.001)</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================
+         ВКЛАДКА 3: Методология
+         =================================================================== -->
+    <section id="panel-method" role="tabpanel" aria-labelledby="tab-btn-method" hidden>
+      <div class="panel-card animate-in">
+        <h2 class="section-title">Методология и критерии оценки (IDF / JIS / ВНОК)</h2>
+        <p class="section-note">Алгоритм браузерной версии полностью синхронизирован с расчётным ядром <code>core/risk_engine.py</code>.</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Метаболическое звено</th><th>Пороговый критерий нарушения</th></tr></thead>
+            <tbody>
+              <tr><td>Глюкоза натощак</td><td>≥ 5.6 ммоль/л</td></tr>
+              <tr><td>Триглицериды</td><td>≥ 1.7 ммоль/л</td></tr>
+              <tr><td>Холестерин ЛПВП</td><td>&lt; 1.0 ммоль/л (М) / &lt; 1.3 ммоль/л (Ж)</td></tr>
+              <tr><td>Абдоминальное ожирение / ИМТ</td><td>ОТ ≥ 94 см (М) / ≥ 80 см (Ж) при наличии, иначе ИМТ ≥ 25 кг/м²</td></tr>
+              <tr><td>Артериальное давление</td><td>≥ 130/85 мм рт. ст.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <ul>
+          <li><strong>ИМТ</strong> = масса (кг) / рост (м)²</li>
+          <li><strong>TyG-индекс</strong> = ln( ТГ[ммоль/л] × 88.57 × Глюкоза[ммоль/л] × 18.016 / 2 )</li>
+          <li><strong>ТГ/ЛПВП</strong> = ТГ[ммоль/л] / ЛПВП[ммоль/л]</li>
+          <li><strong>Среднее АД (MAP)</strong> = (САД + 2 × ДАД) / 3</li>
+        </ul>
+      </div>
+    </section>
+
+    <footer class="disclaimer">
+      ⚠️ <strong>Дисклеймер.</strong> Сервис предназначен исключительно для образовательных и демонстрационных целей
+      и <strong>не является медицинским изделием</strong>. Результаты носят информационный характер и не заменяют
+      консультацию врача, постановку диагноза или назначение лечения.
+    </footer>
+  </main>
+
+  <script>
+    // =====================================================================
+    // 1. Parallax Fallback (только если нет нативной поддержки CSS view-timeline)
+    // =====================================================================
+    (function setupParallax() {
+      const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (reduced) return;
+
+      const hero = document.getElementById("parallaxHero");
+      const layers = hero.querySelectorAll(".p-layer");
+      const supportsNative = CSS.supports("(animation-timeline: view()) and (animation-range: entry)");
+
+      if (!supportsNative) {
+        const onScroll = () => {
+          const y = window.scrollY;
+          if (y < hero.offsetHeight + 120) {
+            layers.forEach((el) => {
+              const depth = parseFloat(el.dataset.depth || "0.2");
+              el.style.transform = `translate3d(0, ${y * depth}px, 0)`;
+            });
+          }
+        };
+        window.addEventListener("scroll", onScroll, { passive: true });
+      }
+
+      // Лёгкий интерактивный отклик на движение мыши по шапке
+      hero.addEventListener("pointermove", (e) => {
+        if (e.pointerType !== "mouse") return;
+        const rect = hero.getBoundingClientRect();
+        const nx = (e.clientX - rect.left) / rect.width - 0.5;
+        const ny = (e.clientY - rect.top) / rect.height - 0.5;
+        layers.forEach((el) => {
+          const depth = parseFloat(el.dataset.depth || "0.2") * 24;
+          el.style.translate = `${(-nx * depth).toFixed(1)}px ${(-ny * depth).toFixed(1)}px`;
+        });
+      });
+      hero.addEventListener("pointerleave", () => {
+        layers.forEach((el) => { el.style.translate = "0px 0px"; });
+      });
+    })();
+
+    // =====================================================================
+    // 2. Доступные вкладки (ARIA + клавиатура)
+    // =====================================================================
+    (function setupTabs() {
+      const tabs = Array.from(document.querySelectorAll('[role="tab"]'));
+      const panels = tabs.map((t) => document.getElementById(t.getAttribute("aria-controls")));
+
+      function activate(idx) {
+        tabs.forEach((t, i) => {
+          const sel = i === idx;
+          t.setAttribute("aria-selected", String(sel));
+          panels[i].hidden = !sel;
+        });
+      }
+
+      tabs.forEach((tab, idx) => {
+        tab.addEventListener("click", () => activate(idx));
+        tab.addEventListener("keydown", (e) => {
+          if (e.key === "ArrowRight") {
+            const next = (idx + 1) % tabs.length;
+            tabs[next].focus();
+            activate(next);
+          } else if (e.key === "ArrowLeft") {
+            const prev = (idx - 1 + tabs.length) % tabs.length;
+            tabs[prev].focus();
+            activate(prev);
+          }
+        });
+      });
+    })();
+
+    // =====================================================================
+    // 3. Математическое ядро (полный паритет с core/risk_engine.py)
+    // =====================================================================
+    const THR = {
+      glucose_fasting_mmol: 5.6,
+      triglycerides_mmol: 1.7,
+      hdl_mmol_male: 1.0,
+      hdl_mmol_female: 1.3,
+      bmi_overweight: 25.0,
+      bmi_obesity: 30.0,
+      waist_cm_male: 94.0,
+      waist_cm_female: 80.0,
+      systolic_mmhg: 130,
+      diastolic_mmhg: 85,
+    };
+
+    const RISK_COLORS = {
+      "Низкий": "#2e7d32",
+      "Умеренный": "#f9a825",
+      "Высокий": "#ef6c00",
+      "Очень высокий": "#c62828",
+    };
+
+    const DEMO_PROFILES = [
+      { label: "№1 Норма (М)", sex: "M", age: 35, height_cm: 178, weight_kg: 78, waist_cm: 0, glucose_mmol: 5.0, triglycerides_mmol: 1.5, hdl_mmol: 1.2, systolic_mmhg: 120, diastolic_mmhg: 78 },
+      { label: "№2 Норма (Ж)", sex: "F", age: 32, height_cm: 165, weight_kg: 62, waist_cm: 0, glucose_mmol: 5.2, triglycerides_mmol: 1.4, hdl_mmol: 1.5, systolic_mmhg: 118, diastolic_mmhg: 75 },
+      { label: "№3 Пре-МС", sex: "M", age: 48, height_cm: 180, weight_kg: 90, waist_cm: 0, glucose_mmol: 5.8, triglycerides_mmol: 1.6, hdl_mmol: 1.1, systolic_mmhg: 128, diastolic_mmhg: 82 },
+      { label: "№4 Латентная дислипидемия", sex: "F", age: 45, height_cm: 168, weight_kg: 60, waist_cm: 0, glucose_mmol: 5.1, triglycerides_mmol: 2.0, hdl_mmol: 1.1, systolic_mmhg: 120, diastolic_mmhg: 76 },
+      { label: "№5 Выраженный МС", sex: "M", age: 55, height_cm: 175, weight_kg: 105, waist_cm: 0, glucose_mmol: 6.2, triglycerides_mmol: 2.2, hdl_mmol: 0.95, systolic_mmhg: 125, diastolic_mmhg: 80 },
+      { label: "№6 Тяжёлый МС", sex: "F", age: 58, height_cm: 160, weight_kg: 120, waist_cm: 0, glucose_mmol: 7.8, triglycerides_mmol: 3.0, hdl_mmol: 0.8, systolic_mmhg: 165, diastolic_mmhg: 100 },
+    ];
+
+    const clip01 = (v) => Math.max(0, Math.min(1, v));
+
+    function evaluatePatient(p) {
+      const hM = p.height_cm / 100;
+      const bmi = p.weight_kg / (hM * hM);
+      const bmiCat = bmi < THR.bmi_overweight ? "Норма" : (bmi < THR.bmi_obesity ? "Избыточная масса тела" : "Ожирение");
+      const tyg = Math.log((p.triglycerides_mmol * 88.57) * (p.glucose_mmol * 18.016) / 2);
+      const tgHdl = p.triglycerides_mmol / p.hdl_mmol;
+      const map = (p.systolic_mmhg + 2 * p.diastolic_mmhg) / 3;
+      const pp = p.systolic_mmhg - p.diastolic_mmhg;
+
+      const hdlThr = p.sex === "M" ? THR.hdl_mmol_male : THR.hdl_mmol_female;
+      const waistThr = p.sex === "M" ? THR.waist_cm_male : THR.waist_cm_female;
+      const hasWaist = p.waist_cm > 0;
+
+      const abnGlu = p.glucose_mmol >= THR.glucose_fasting_mmol;
+      const abnTg = p.triglycerides_mmol >= THR.triglycerides_mmol;
+      const abnHdl = p.hdl_mmol < hdlThr;
+      const abnAnthro = hasWaist ? p.waist_cm >= waistThr : bmi >= THR.bmi_overweight;
+      const abnBp = p.systolic_mmhg >= THR.systolic_mmhg || p.diastolic_mmhg >= THR.diastolic_mmhg;
+
+      const links = [abnGlu, abnTg, abnHdl, abnAnthro, abnBp].filter(Boolean).length;
+      const riskLevel = links <= 0 ? "Низкий" : (links <= 2 ? "Умеренный" : (links <= 4 ? "Высокий" : "Очень высокий"));
+
+      const scores = {
+        "Глюкоза": clip01((p.glucose_mmol - THR.glucose_fasting_mmol) / (7.0 - THR.glucose_fasting_mmol)),
+        "Триглицериды": clip01((p.triglycerides_mmol - THR.triglycerides_mmol) / (3.4 - THR.triglycerides_mmol)),
+        "ЛПВП": clip01((hdlThr - p.hdl_mmol) / hdlThr),
+        [hasWaist ? "Талия" : "ИМТ"]: hasWaist
+          ? clip01((p.waist_cm - waistThr) / 20.0)
+          : clip01((bmi - THR.bmi_overweight) / (35.0 - THR.bmi_overweight)),
+        "АД": Math.max(
+          clip01((p.systolic_mmhg - THR.systolic_mmhg) / 40.0),
+          clip01((p.diastolic_mmhg - THR.diastolic_mmhg) / 25.0)
+        ),
+      };
+
+      const vals = Object.values(scores);
+      const riskIndex = Math.round((vals.reduce((a, b) => a + b, 0) / vals.length) * 1000) / 10;
+
+      const gluSev = p.glucose_mmol < THR.glucose_fasting_mmol ? 0 : (p.glucose_mmol < 7.0 ? 1 : 2);
+      const tgSev = p.triglycerides_mmol < THR.triglycerides_mmol ? 0 : (p.triglycerides_mmol < 2.3 ? 1 : 2);
+      const hdlSev = p.hdl_mmol >= hdlThr ? 0 : (p.hdl_mmol >= 0.9 * hdlThr ? 1 : 2);
+      const endoSev = hasWaist
+        ? (p.waist_cm < waistThr ? 0 : (p.waist_cm < waistThr + 8 ? 1 : 2))
+        : (bmi < THR.bmi_overweight ? 0 : (bmi < THR.bmi_obesity ? 1 : 2));
+      const bpSev = (p.systolic_mmhg >= 140 || p.diastolic_mmhg >= 90) ? 2 : (abnBp ? 1 : 0);
+
+      const blockCards = [
+        { name: "Углеводный", sev: gluSev, val: `${p.glucose_mmol} ммоль/л`, ref: `< ${THR.glucose_fasting_mmol} ммоль/л` },
+        { name: "Липидный", sev: Math.max(tgSev, hdlSev), val: `ТГ ${p.triglycerides_mmol}, ЛПВП ${p.hdl_mmol} ммоль/л`, ref: `ТГ < ${THR.triglycerides_mmol}, ЛПВП ≥ ${hdlThr}` },
+        hasWaist
+          ? { name: "Эндокринный", sev: endoSev, val: `ОТ ${p.waist_cm} см · ИМТ ${bmi.toFixed(1)}`, ref: `ОТ < ${waistThr} см (${p.sex === "M" ? "М" : "Ж"})` }
+          : { name: "Эндокринный", sev: endoSev, val: `ИМТ ${bmi.toFixed(1)} кг/м² (${bmiCat})`, ref: "норма < 25, ожирение ≥ 30" },
+        { name: "Сосудистый", sev: bpSev, val: `${p.systolic_mmhg}/${p.diastolic_mmhg} мм рт. ст.`, ref: `< ${THR.systolic_mmhg}/${THR.diastolic_mmhg} мм рт. ст.` },
+      ];
+
+      return { bmi, bmiCat, tyg, tgHdl, map, pp, links, riskLevel, scores, riskIndex, blockCards, hasWaist };
+    }
+
+    // =====================================================================
+    // 4. SVG Визуализации (Спидометр и Лепестковая диаграмма)
+    // =====================================================================
+    function drawGauge(indexVal, color) {
+      const svg = document.getElementById("gaugeSvg");
+      const cx = 140, cy = 140, r = 104;
+      const polar = (deg) => {
+        const rad = (deg * Math.PI) / 180;
+        return [cx + r * Math.cos(rad), cy + r * Math.sin(rad)];
+      };
+      const arc = (a1, a2) => {
+        const [x1, y1] = polar(a1);
+        const [x2, y2] = polar(a2);
+        const large = (a2 - a1) > 180 ? 1 : 0;
+        return `M ${x1.toFixed(1)} ${y1.toFixed(1)} A ${r} ${r} 0 ${large} 1 ${x2.toFixed(1)} ${y2.toFixed(1)}`;
+      };
+      const needleDeg = 180 + (Math.max(0, Math.min(100, indexVal)) / 100) * 180;
+      const [nx, ny] = polar(needleDeg);
+
+      svg.innerHTML = `
+        <path d="${arc(180, 216)}" fill="none" stroke="#c8e6c9" stroke-width="22" />
+        <path d="${arc(216, 252)}" fill="none" stroke="#fff9c4" stroke-width="22" />
+        <path d="${arc(252, 288)}" fill="none" stroke="#ffe0b2" stroke-width="22" />
+        <path d="${arc(288, 360)}" fill="none" stroke="#ffcdd2" stroke-width="22" />
+        <path d="${arc(180, needleDeg)}" fill="none" stroke="${color}" stroke-width="10" stroke-linecap="round" />
+        <line x1="${cx}" y1="${cy}" x2="${nx.toFixed(1)}" y2="${ny.toFixed(1)}" stroke="#1e293b" stroke-width="3" stroke-linecap="round" />
+        <circle cx="${cx}" cy="${cy}" r="6" fill="#1e293b" />
+        <text x="${cx}" y="${cy + 26}" text-anchor="middle" font-size="22" font-weight="800" fill="#1e293b">${indexVal.toFixed(1)} / 100</text>
+      `;
+    }
+
+    function drawRadar(scores, color) {
+      const svg = document.getElementById("radarSvg");
+      const labels = Object.keys(scores);
+      const vals = Object.values(scores);
+      const cx = 160, cy = 132, maxR = 84;
+
+      const pt = (i, ratio) => {
+        const ang = -Math.PI / 2 + (i * 2 * Math.PI) / labels.length;
+        return [cx + maxR * ratio * Math.cos(ang), cy + maxR * ratio * Math.sin(ang)];
+      };
+
+      const rings = [0.33, 0.66, 1.0].map((r) => {
+        const pts = labels.map((_, i) => pt(i, r).map((v) => v.toFixed(1)).join(",")).join(" ");
+        return `<polygon points="${pts}" fill="none" stroke="#dce6e8" stroke-width="1" />`;
+      }).join("");
+
+      const axes = labels.map((lbl, i) => {
+        const [x, y] = pt(i, 1.0);
+        const [lx, ly] = pt(i, 1.24);
+        return `
+          <line x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="#cbd5e1" stroke-width="1" />
+          <text x="${lx.toFixed(1)}" y="${(ly + 4).toFixed(1)}" text-anchor="middle" font-size="11" font-weight="600" fill="#334155">${lbl}</text>
+        `;
+      }).join("");
+
+      const polyPts = vals.map((v, i) => pt(i, Math.max(0.04, v)).map((n) => n.toFixed(1)).join(",")).join(" ");
+
+      svg.innerHTML = `
+        ${rings}
+        ${axes}
+        <polygon points="${polyPts}" fill="${color}" fill-opacity="0.24" stroke="${color}" stroke-width="2.5" />
+      `;
+    }
+
+    // =====================================================================
+    // 5. Интерактив формы и симулятора
+    // =====================================================================
+    let currentPatient = null;
+    let currentResult = null;
+
+    function readFormPatient() {
+      return {
+        sex: document.getElementById("sex").value,
+        age: Number(document.getElementById("age").value),
+        height_cm: Number(document.getElementById("height_cm").value),
+        weight_kg: Number(document.getElementById("weight_kg").value),
+        waist_cm: Number(document.getElementById("waist_cm").value || 0),
+        glucose_mmol: Number(document.getElementById("glucose_mmol").value),
+        triglycerides_mmol: Number(document.getElementById("triglycerides_mmol").value),
+        hdl_mmol: Number(document.getElementById("hdl_mmol").value),
+        systolic_mmhg: Number(document.getElementById("systolic_mmhg").value),
+        diastolic_mmhg: Number(document.getElementById("diastolic_mmhg").value),
+      };
+    }
+
+    function renderResults() {
+      const p = readFormPatient();
+      const r = evaluatePatient(p);
+      currentPatient = p;
+      currentResult = r;
+
+      const warns = [];
+      if (p.glucose_mmol > 15) warns.push(`Глюкоза ${p.glucose_mmol} ммоль/л — проверьте ввод (возможно, пропущена запятая).`);
+      if (p.systolic_mmhg <= p.diastolic_mmhg) warns.push("САД должно быть выше ДАД — проверьте значения давления.");
+      document.getElementById("warningsBox").innerHTML = warns.map((w) => `<div class="alert-box alert-box--warn">⚠️ ${w}</div>`).join("");
+
+      const color = RISK_COLORS[r.riskLevel];
+      const banner = document.getElementById("riskBanner");
+      banner.style.backgroundColor = color;
+      document.getElementById("riskLevel").textContent = r.riskLevel;
+      document.getElementById("riskSub").textContent =
+        `Нарушено метаболических звеньев: ${r.links} из 5 · критерий ожирения: ${r.hasWaist ? "окружность талии" : "ИМТ"}`;
+
+      document.getElementById("metricsRow").innerHTML = `
+        <div class="metric-box"><div class="metric-box__label">ИМТ</div><div class="metric-box__val">${r.bmi.toFixed(1)} кг/м²</div><div class="metric-box__delta">${r.bmiCat}</div></div>
+        <div class="metric-box"><div class="metric-box__label">TyG-индекс</div><div class="metric-box__val">${r.tyg.toFixed(2)}</div><div class="metric-box__delta">Порог отсечения ≥ 8.87</div></div>
+        <div class="metric-box"><div class="metric-box__label">Отношение ТГ/ЛПВП</div><div class="metric-box__val">${r.tgHdl.toFixed(2)}</div><div class="metric-box__delta">Атерогенность и ИР</div></div>
+        <div class="metric-box"><div class="metric-box__label">Ср. АД (MAP)</div><div class="metric-box__val">${r.map.toFixed(1)}</div><div class="metric-box__delta">Пульсовое АД: ${r.pp.toFixed(0)} мм рт. ст.</div></div>
+      `;
+
+      drawGauge(r.riskIndex, color);
+      drawRadar(r.scores, color);
+
+      const icons = { 0: "✅", 1: "⚠️", 2: "🚨" };
+      document.getElementById("linksGrid").innerHTML = r.blockCards.map((c) => `
+        <div class="ms-card ms-card--sev${c.sev}">
+          <div class="ms-card__title">${icons[c.sev]} ${c.name}</div>
+          <div class="ms-card__body"><strong>${c.val}</strong><br><span style="color:#6b7280;font-size:12px;">Референс: ${c.ref}</span></div>
+        </div>
+      `).join("");
+
+      updateSimulator();
+    }
+
+    function updateSimulator() {
+      if (!currentPatient || !currentResult) return;
+      const wl = Number(document.getElementById("simWl").value);
+      const gl = Number(document.getElementById("simGl").value);
+      const tg = Number(document.getElementById("simTg").value);
+
+      document.getElementById("simWlVal").textContent = `${wl}%`;
+      document.getElementById("simGlVal").textContent = `${gl.toFixed(1)} ммоль/л`;
+      document.getElementById("simTgVal").textContent = `${tg}%`;
+
+      const out = document.getElementById("simOutput");
+      if (wl === 0 && gl === 0 && tg === 0) {
+        out.innerHTML = `<p class="hint">Подвиньте ползунки, чтобы оценить динамику ИМТ, индекса TyG, отношения ТГ/ЛПВП и категории риска.</p>`;
+        return;
+      }
+
+      const np = {
+        ...currentPatient,
+        weight_kg: currentPatient.weight_kg * (1 - wl / 100),
+        glucose_mmol: Math.max(2.0, currentPatient.glucose_mmol - gl),
+        triglycerides_mmol: Math.max(0.2, currentPatient.triglycerides_mmol * (1 - tg / 100)),
+        waist_cm: currentPatient.waist_cm > 0 ? currentPatient.waist_cm * (1 - 0.7 * wl / 100) : 0,
+      };
+      const nr = evaluatePatient(np);
+      const changed = nr.riskLevel !== currentResult.riskLevel;
+
+      out.innerHTML = `
+        <div class="metrics-row">
+          <div class="metric-box"><div class="metric-box__label">ИМТ (после)</div><div class="metric-box__val">${nr.bmi.toFixed(1)} кг/м²</div><div class="metric-box__delta">${(nr.bmi - currentResult.bmi).toFixed(1)}</div></div>
+          <div class="metric-box"><div class="metric-box__label">TyG (после)</div><div class="metric-box__val">${nr.tyg.toFixed(2)}</div><div class="metric-box__delta">${(nr.tyg - currentResult.tyg).toFixed(2)}</div></div>
+          <div class="metric-box"><div class="metric-box__label">ТГ/ЛПВП (после)</div><div class="metric-box__val">${nr.tgHdl.toFixed(2)}</div><div class="metric-box__delta">${(nr.tgHdl - currentResult.tgHdl).toFixed(2)}</div></div>
+          <div class="metric-box"><div class="metric-box__label">Нарушено звеньев</div><div class="metric-box__val">${nr.links} / 5</div><div class="metric-box__delta">${nr.links - currentResult.links}</div></div>
+        </div>
+        <div class="alert-box ${changed ? "" : "alert-box--info"}">
+          ${changed
+            ? `Категория риска изменилась: <strong>${currentResult.riskLevel}</strong> → <strong>${nr.riskLevel}</strong>`
+            : `Категория риска осталась прежней (<strong>${currentResult.riskLevel}</strong>): для перехода требуется более выраженная коррекция.`}
+        </div>
+      `;
+    }
+
+    // Демо-кнопки
+    const demoContainer = document.getElementById("demoButtons");
+    DEMO_PROFILES.forEach((prof) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "btn-demo";
+      btn.textContent = prof.label;
+      btn.addEventListener("click", () => {
+        Object.entries(prof).forEach(([k, v]) => {
+          const el = document.getElementById(k);
+          if (el) el.value = v;
+        });
+        document.getElementById("simWl").value = 0;
+        document.getElementById("simGl").value = 0;
+        document.getElementById("simTg").value = 0;
+        renderResults();
+      });
+      demoContainer.appendChild(btn);
+    });
+
+    document.getElementById("msForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      if (!e.target.checkValidity()) {
+        const firstBad = e.target.querySelector(":invalid");
+        if (firstBad) firstBad.focus();
+        return;
+      }
+      renderResults();
+    });
+
+    document.getElementById("btnReset").addEventListener("click", () => {
+      const def = DEMO_PROFILES[0];
+      Object.entries(def).forEach(([k, v]) => {
+        const el = document.getElementById(k);
+        if (el) el.value = v;
+      });
+      document.getElementById("simWl").value = 0;
+      document.getElementById("simGl").value = 0;
+      document.getElementById("simTg").value = 0;
+      renderResults();
+    });
+
+    document.getElementById("btnPrint").addEventListener("click", () => window.print());
+
+    ["simWl", "simGl", "simTg"].forEach((id) => {
+      document.getElementById(id).addEventListener("input", updateSimulator);
+    });
+
+    // Первичный расчёт по умолчанию (Профиль №5 — Выраженный МС)
+    renderResults();
+  </script>
+</body>
+</html>
