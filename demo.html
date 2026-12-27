@@ -230,16 +230,27 @@
       padding: 10px;
     }
 
-    .hero-scroll-hint {
-      margin-top: 16px;
+    .hero-cta {
+      margin-top: 18px;
       display: inline-flex;
       align-items: center;
-      gap: 6px;
-      font-size: 0.78rem;
-      font-weight: 600;
-      letter-spacing: 0.4px;
-      color: rgba(224, 242, 241, 0.85);
-      opacity: 0.9;
+      gap: 8px;
+      padding: 10px 20px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.18);
+      border: 1px solid rgba(255, 255, 255, 0.42);
+      backdrop-filter: blur(10px);
+      color: #ffffff;
+      text-decoration: none;
+      font-size: 0.88rem;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+      transition: transform 0.18s ease, background-color 0.18s ease, box-shadow 0.18s ease;
+    }
+    .hero-cta:hover {
+      background: rgba(255, 255, 255, 0.28);
+      transform: translateY(-2px);
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.2);
     }
 
     .hero-badge {
@@ -287,10 +298,15 @@
     }
 
     .tablist {
+      position: sticky;
+      top: 10px;
+      z-index: 30;
       display: flex;
       gap: 6px;
       overflow-x: auto;
-      background: var(--card-solid);
+      background: var(--surface);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
       border-radius: 16px;
       padding: 8px 12px;
       box-shadow: var(--shadow-md);
@@ -416,7 +432,30 @@
       margin-block-end: 12px;
     }
     .field:last-child { margin-block-end: 0; }
-    .field label { font-size: 0.88rem; font-weight: 600; color: var(--text); }
+    .field label {
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .field-status {
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      line-height: 1.35;
+      white-space: nowrap;
+    }
+    .field-status--ok { background: rgba(46, 125, 50, 0.14); color: #2e7d32; }
+    .field-status--warn { background: rgba(249, 168, 37, 0.18); color: #b07c00; }
+    .field-status--bad { background: rgba(198, 40, 40, 0.15); color: #d32f2f; }
+    html[data-theme="dark"] .field-status--ok { color: #6ee7b7; }
+    html[data-theme="dark"] .field-status--warn { color: #fcd34d; }
+    html[data-theme="dark"] .field-status--bad { color: #fca5a5; }
 
     .field input,
     .field select {
@@ -563,6 +602,41 @@
     .ms-card--sev1 .ms-card__title { color: #d99b00; }
     .ms-card--sev2 .ms-card__title { color: #e53935; }
     .ms-card__body { font-size: 0.86rem; color: var(--text); }
+    .ms-card__advice {
+      margin-top: 8px;
+      padding-top: 7px;
+      border-top: 1px dashed var(--border);
+      font-size: 0.78rem;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+
+    /* Плавающий tooltip для SVG-графиков и тепловой карты */
+    #chartTooltip {
+      position: fixed;
+      z-index: 1000;
+      pointer-events: none;
+      opacity: 0;
+      transform: translateY(4px);
+      transition: opacity 0.12s ease, transform 0.12s ease;
+      background: rgba(15, 23, 42, 0.94);
+      color: #f8fafc;
+      border: 1px solid rgba(100, 255, 218, 0.35);
+      border-radius: 10px;
+      padding: 8px 11px;
+      font-size: 0.79rem;
+      line-height: 1.4;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.28);
+      max-width: 260px;
+    }
+    #chartTooltip.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    [data-tip] { cursor: pointer; }
+
+    /* Специальный печатный медицинский бланк A4 */
+    #printReportSheet { display: none; }
 
     /* Sliders */
     .sliders-grid {
@@ -773,17 +847,72 @@
 
     @media (max-width: 720px) {
       .parallax-hero { min-height: 390px; padding: 52px 16px 68px; }
-      .hero-inner { grid-template-columns: 1fr; }
-      .hero-logos-mobile-hide { display: none; }
+      .hero-inner { grid-template-columns: 1fr 1fr; gap: 14px; }
+      .hero-text-col { grid-column: 1 / -1; grid-row: 1; }
+      .hero-logo-wrap { grid-row: 2; }
+      .hero-logo, .hero-logo--fallback { width: 72px; height: 72px; }
       .theme-toggle { top: 10px; right: 12px; padding: 6px 12px; font-size: 0.78rem; }
     }
 
     @media print {
-      body { background: #ffffff; color: #000000; }
-      #scrollProgress, .theme-toggle, .p-layer, .tablist, .demo-bar, .form-actions, .sliders-wrap-hide, .no-print { display: none !important; }
-      .parallax-hero { background: #006d77 !important; box-shadow: none; padding: 14px; min-height: auto; }
-      .container { margin: 0; max-width: 100%; }
-      .panel-card { box-shadow: none; border: 1px solid #cbd5e1; }
+      @page { size: A4; margin: 14mm; }
+      body { background: #ffffff !important; color: #111827 !important; }
+      #scrollProgress, .page-parallax-bg, .parallax-hero, main.container, #chartTooltip, .no-print {
+        display: none !important;
+      }
+      #printReportSheet {
+        display: block !important;
+        font-family: Arial, "Segoe UI", sans-serif;
+        color: #1e293b;
+        font-size: 10.5pt;
+        line-height: 1.42;
+      }
+      .pr-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        border-bottom: 2.5px solid #006d77;
+        padding-bottom: 10px;
+        margin-bottom: 12px;
+      }
+      .pr-header img { width: 58px; height: 58px; object-fit: contain; }
+      .pr-title { text-align: center; flex: 1; }
+      .pr-title h1 { margin: 0; font-size: 13.5pt; color: #006d77; }
+      .pr-title p { margin: 3px 0 0; font-size: 8.5pt; color: #475569; }
+      .pr-h2 {
+        margin: 11px 0 5px;
+        font-size: 11pt;
+        color: #006d77;
+        border-left: 3px solid #006d77;
+        padding-left: 7px;
+      }
+      .pr-tbl {
+        width: 100%;
+        border-collapse: collapse;
+        margin-bottom: 8px;
+        font-size: 9.5pt;
+      }
+      .pr-tbl th, .pr-tbl td {
+        border: 1px solid #cbd5e1;
+        padding: 5px 8px;
+        text-align: left;
+      }
+      .pr-tbl th { background: #e0f2f1 !important; color: #00464d; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .pr-summary {
+        background: #f8fafc;
+        border: 1px solid #cbd5e1;
+        border-radius: 6px;
+        padding: 8px 10px;
+        margin: 6px 0 10px;
+      }
+      .pr-disclaimer {
+        margin-top: 12px;
+        padding-top: 8px;
+        border-top: 1px solid #cbd5e1;
+        font-size: 8pt;
+        color: #64748b;
+      }
     }
   </style>
 </head>
@@ -819,12 +948,12 @@
             fill="none" stroke="#ffffff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" />
     </svg>
     <div class="hero-inner" id="heroInner">
-      <div class="hero-logos-mobile-hide">
+      <div class="hero-logo-wrap">
         <img class="hero-logo" src="assets/logos/university_logo.png" alt="Логотип АГУ им. В. Н. Татищева"
              onerror="this.style.display='none'; this.nextElementSibling.style.display='grid';" />
         <div class="hero-logo--fallback">АГУ<br>им. В. Н. Татищева</div>
       </div>
-      <div>
+      <div class="hero-text-col">
         <div class="hero-badge">
           <span class="pulse-dot"></span>
           <span>Экспресс-скрининг за 1 минуту · IDF / JIS / ВНОК · индекс TyG</span>
@@ -832,9 +961,9 @@
         <h1 class="hero-title">Прогностическая модель оценки риска метаболического синдрома</h1>
         <p class="hero-sub">Астраханский государственный университет им. В. Н. Татищева</p>
         <p class="hero-dept">Агро-биологический факультет · кафедра фундаментальной биологии и биомедицины</p>
-        <div class="hero-scroll-hint no-print">↓ Прокрутите вниз для работы с моделью</div>
+        <a href="#msForm" class="hero-cta no-print">🩺 Начать экспресс-скрининг ↓</a>
       </div>
-      <div class="hero-logos-mobile-hide">
+      <div class="hero-logo-wrap">
         <img class="hero-logo" src="assets/logos/faculty_logo.png" alt="Логотип факультета"
              onerror="this.style.display='none'; this.nextElementSibling.style.display='grid';" />
         <div class="hero-logo--fallback">Агро-биологический<br>факультет</div>
@@ -881,11 +1010,11 @@
                 <input type="number" id="height_cm" name="height_cm" min="120" max="220" step="0.5" value="175" required />
               </div>
               <div class="field">
-                <label for="weight_kg">Масса тела, кг</label>
+                <label for="weight_kg"><span>Масса тела, кг</span><span class="field-status" id="status_bmi"></span></label>
                 <input type="number" id="weight_kg" name="weight_kg" min="30" max="250" step="0.5" value="105" required />
               </div>
               <div class="field">
-                <label for="waist_cm">Окружность талии, см (0 = по ИМТ)</label>
+                <label for="waist_cm"><span>Окружность талии, см (0 = по ИМТ)</span><span class="field-status" id="status_waist"></span></label>
                 <input type="number" id="waist_cm" name="waist_cm" min="0" max="200" step="1" value="0" />
                 <span class="hint">Если &gt; 0 — критерий IDF/ВНОК: ≥ 94 см (М) / ≥ 80 см (Ж)</span>
               </div>
@@ -894,17 +1023,17 @@
             <fieldset>
               <legend>2–3. Углеводный и липидный профиль</legend>
               <div class="field">
-                <label for="glucose_mmol">Глюкоза натощак, ммоль/л</label>
+                <label for="glucose_mmol"><span>Глюкоза натощак, ммоль/л</span><span class="field-status" id="status_glu"></span></label>
                 <input type="number" id="glucose_mmol" name="glucose_mmol" min="1.5" max="30" step="0.1" value="6.2" required />
                 <span class="hint">Норма &lt; 5.6 ммоль/л</span>
               </div>
               <div class="field">
-                <label for="triglycerides_mmol">Триглицериды, ммоль/л</label>
+                <label for="triglycerides_mmol"><span>Триглицериды, ммоль/л</span><span class="field-status" id="status_tg"></span></label>
                 <input type="number" id="triglycerides_mmol" name="triglycerides_mmol" min="0.2" max="12" step="0.1" value="2.2" required />
                 <span class="hint">Норма &lt; 1.7 ммоль/л</span>
               </div>
               <div class="field">
-                <label for="hdl_mmol">Холестерин ЛПВП, ммоль/л</label>
+                <label for="hdl_mmol"><span>Холестерин ЛПВП, ммоль/л</span><span class="field-status" id="status_hdl"></span></label>
                 <input type="number" id="hdl_mmol" name="hdl_mmol" min="0.2" max="3.5" step="0.05" value="0.95" required />
                 <span class="hint">Норма ≥ 1.0 (М) / ≥ 1.3 (Ж) ммоль/л</span>
               </div>
@@ -913,12 +1042,12 @@
             <fieldset>
               <legend>4. Сосудистое русло (АД)</legend>
               <div class="field">
-                <label for="systolic_mmhg">Систолическое АД (САД), мм рт. ст.</label>
+                <label for="systolic_mmhg"><span>Систолическое АД (САД), мм рт. ст.</span><span class="field-status" id="status_sbp"></span></label>
                 <input type="number" id="systolic_mmhg" name="systolic_mmhg" min="70" max="250" step="1" value="125" required />
                 <span class="hint">Порог МС ≥ 130 мм рт. ст.</span>
               </div>
               <div class="field">
-                <label for="diastolic_mmhg">Диастолическое АД (ДАД), мм рт. ст.</label>
+                <label for="diastolic_mmhg"><span>Диастолическое АД (ДАД), мм рт. ст.</span><span class="field-status" id="status_dbp"></span></label>
                 <input type="number" id="diastolic_mmhg" name="diastolic_mmhg" min="40" max="150" step="1" value="80" required />
                 <span class="hint">Порог МС ≥ 85 мм рт. ст.</span>
               </div>
@@ -1132,6 +1261,9 @@
     </footer>
   </main>
 
+  <div id="chartTooltip" role="status" aria-hidden="true"></div>
+  <section id="printReportSheet" aria-hidden="true"></section>
+
   <script>
     // =====================================================================
     // 1. Тема оформления (Светлая / Тёмная)
@@ -1315,13 +1447,35 @@
         : (bmi < THR.bmi_overweight ? 0 : (bmi < THR.bmi_obesity ? 1 : 2));
       const bpSev = (p.systolic_mmhg >= 140 || p.diastolic_mmhg >= 90) ? 2 : (abnBp ? 1 : 0);
 
+      const gluAdvice = gluSev === 0
+        ? "Углеводный обмен в норме; поддерживайте сбалансированное питание."
+        : (gluSev === 1
+          ? "Нарушение гликемии натощак: рекомендуется контроль HbA1c и ограничение быстрых углеводов."
+          : "Выраженная гипергликемия: необходима очная консультация эндокринолога/терапевта.");
+      const lipSev = Math.max(tgSev, hdlSev);
+      const lipAdvice = lipSev === 0
+        ? "Атерогенный липидный сдвиг не выявлен."
+        : (lipSev === 1
+          ? "Пограничная дислипидемия: коррекция рациона, омега-3 и контроль липидограммы."
+          : "Выраженная дислипидемия (повышен кардиометаболический риск): консультация врача.");
+      const endoAdvice = endoSev === 0
+        ? "Антропометрический статус в пределах нормы."
+        : (endoSev === 1
+          ? "Начальное отклонение: целесообразно плавное снижение массы тела на 5–7 %."
+          : "Выраженное ожирение: рекомендована комплексная программа снижения веса и нагрузок.");
+      const bpAdvice = bpSev === 0
+        ? "Гемодинамика в пределах целевых значений."
+        : (bpSev === 1
+          ? "Высокое нормальное АД: дневник контроля АД и ограничение соли (< 5 г/сут)."
+          : "Артериальная гипертензия (≥ 140/90): необходима очная оценка кардиолога/терапевта.");
+
       const blockCards = [
-        { name: "Углеводный", sev: gluSev, val: `${p.glucose_mmol} ммоль/л`, ref: `< ${THR.glucose_fasting_mmol} ммоль/л` },
-        { name: "Липидный", sev: Math.max(tgSev, hdlSev), val: `ТГ ${p.triglycerides_mmol}, ЛПВП ${p.hdl_mmol} ммоль/л`, ref: `ТГ < ${THR.triglycerides_mmol}, ЛПВП ≥ ${hdlThr}` },
+        { name: "Углеводный", sev: gluSev, val: `${p.glucose_mmol} ммоль/л`, ref: `< ${THR.glucose_fasting_mmol} ммоль/л`, advice: gluAdvice },
+        { name: "Липидный", sev: lipSev, val: `ТГ ${p.triglycerides_mmol}, ЛПВП ${p.hdl_mmol} ммоль/л`, ref: `ТГ < ${THR.triglycerides_mmol}, ЛПВП ≥ ${hdlThr}`, advice: lipAdvice },
         hasWaist
-          ? { name: "Эндокринный", sev: endoSev, val: `ОТ ${p.waist_cm} см · ИМТ ${bmi.toFixed(1)}`, ref: `ОТ < ${waistThr} см (${sex === "M" ? "М" : "Ж"})` }
-          : { name: "Эндокринный", sev: endoSev, val: `ИМТ ${bmi.toFixed(1)} кг/м² (${bmiCat})`, ref: "норма < 25, ожирение ≥ 30" },
-        { name: "Сосудистый", sev: bpSev, val: `${p.systolic_mmhg}/${p.diastolic_mmhg} мм рт. ст.`, ref: `< ${THR.systolic_mmhg}/${THR.diastolic_mmhg} мм рт. ст.` },
+          ? { name: "Эндокринный", sev: endoSev, val: `ОТ ${p.waist_cm} см · ИМТ ${bmi.toFixed(1)}`, ref: `ОТ < ${waistThr} см (${sex === "M" ? "М" : "Ж"})`, advice: endoAdvice }
+          : { name: "Эндокринный", sev: endoSev, val: `ИМТ ${bmi.toFixed(1)} кг/м² (${bmiCat})`, ref: "норма < 25, ожирение ≥ 30", advice: endoAdvice },
+        { name: "Сосудистый", sev: bpSev, val: `${p.systolic_mmhg}/${p.diastolic_mmhg} мм рт. ст.`, ref: `< ${THR.systolic_mmhg}/${THR.diastolic_mmhg} мм рт. ст.`, advice: bpAdvice },
       ];
 
       return { sex, bmi, bmiCat, tyg, tgHdl, map, pp, links, riskLevel, scores, riskIndex, blockCards, hasWaist, abnHdl, abnAnthro, abnBp };
@@ -1435,11 +1589,121 @@
       document.getElementById("linksGrid").innerHTML = r.blockCards.map((c) => `
         <div class="ms-card ms-card--sev${c.sev}">
           <div class="ms-card__title">${icons[c.sev]} ${c.name}</div>
-          <div class="ms-card__body"><strong>${c.val}</strong><br><span class="hint">Референс: ${c.ref}</span></div>
+          <div class="ms-card__body">
+            <strong>${c.val}</strong><br><span class="hint">Референс: ${c.ref}</span>
+            <div class="ms-card__advice">${c.advice}</div>
+          </div>
         </div>
       `).join("");
 
+      updateLiveFieldBadges();
+      renderPrintReport(p, r);
       updateSimulator();
+    }
+
+    function setBadge(id, cls, text) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.className = `field-status field-status--${cls}`;
+      el.textContent = text;
+    }
+
+    function updateLiveFieldBadges() {
+      const p = readFormPatient();
+      const sex = String(p.sex).toUpperCase();
+      const hdlThr = sex === "M" ? THR.hdl_mmol_male : THR.hdl_mmol_female;
+      const waistThr = sex === "M" ? THR.waist_cm_male : THR.waist_cm_female;
+      const bmi = (p.height_cm > 0 && p.weight_kg > 0) ? p.weight_kg / ((p.height_cm / 100) ** 2) : 0;
+
+      if (bmi > 0) {
+        if (bmi < THR.bmi_overweight) setBadge("status_bmi", "ok", `ИМТ ${bmi.toFixed(1)} · норма`);
+        else if (bmi < THR.bmi_obesity) setBadge("status_bmi", "warn", `ИМТ ${bmi.toFixed(1)} · избыток`);
+        else setBadge("status_bmi", "bad", `ИМТ ${bmi.toFixed(1)} · ожирение`);
+      }
+
+      if (p.waist_cm <= 0) setBadge("status_waist", "ok", "авто по ИМТ");
+      else if (p.waist_cm < waistThr) setBadge("status_waist", "ok", "норма");
+      else setBadge("status_waist", "bad", `≥ ${waistThr} см`);
+
+      if (p.glucose_mmol < THR.glucose_fasting_mmol) setBadge("status_glu", "ok", "норма");
+      else if (p.glucose_mmol < 7.0) setBadge("status_glu", "warn", "погранично");
+      else setBadge("status_glu", "bad", "≥ 7.0");
+
+      if (p.triglycerides_mmol < THR.triglycerides_mmol) setBadge("status_tg", "ok", "норма");
+      else if (p.triglycerides_mmol < 2.3) setBadge("status_tg", "warn", "повышены");
+      else setBadge("status_tg", "bad", "высокие");
+
+      if (p.hdl_mmol >= hdlThr) setBadge("status_hdl", "ok", "норма");
+      else if (p.hdl_mmol >= 0.9 * hdlThr) setBadge("status_hdl", "warn", "погранично");
+      else setBadge("status_hdl", "bad", "снижен");
+
+      if (p.systolic_mmhg < THR.systolic_mmhg) setBadge("status_sbp", "ok", "норма");
+      else if (p.systolic_mmhg < 140) setBadge("status_sbp", "warn", "≥ 130");
+      else setBadge("status_sbp", "bad", "≥ 140");
+
+      if (p.diastolic_mmhg < THR.diastolic_mmhg) setBadge("status_dbp", "ok", "норма");
+      else if (p.diastolic_mmhg < 90) setBadge("status_dbp", "warn", "≥ 85");
+      else setBadge("status_dbp", "bad", "≥ 90");
+    }
+
+    function renderPrintReport(p, r) {
+      const sheet = document.getElementById("printReportSheet");
+      if (!sheet) return;
+      const sexTxt = r.sex === "M" ? "Мужской" : "Женский";
+      const hdlThr = r.sex === "M" ? THR.hdl_mmol_male : THR.hdl_mmol_female;
+      const waistThr = r.sex === "M" ? THR.waist_cm_male : THR.waist_cm_female;
+      const sevMap = { 0: "Норма", 1: "Погранично", 2: "Нарушение" };
+      const sevCol = { 0: "#2e7d32", 1: "#b07c00", 2: "#c62828" };
+      const dateStr = new Date().toLocaleDateString("ru-RU");
+
+      sheet.innerHTML = `
+        <div class="pr-header">
+          <img src="assets/logos/university_logo.png" alt="" onerror="this.style.display='none'" />
+          <div class="pr-title">
+            <h1>Заключение о риске развития метаболического синдрома</h1>
+            <p>Астраханский государственный университет им. В. Н. Татищева · Агро-биологический факультет · ${dateStr}</p>
+          </div>
+          <img src="assets/logos/faculty_logo.png" alt="" onerror="this.style.display='none'" />
+        </div>
+        <h2 class="pr-h2">Данные пациента</h2>
+        <table class="pr-tbl">
+          <tr><th>Пол</th><td>${sexTxt}</td><th>Возраст</th><td>${p.age} лет</td></tr>
+          <tr><th>Рост / Вес</th><td>${p.height_cm} см / ${p.weight_kg} кг</td><th>ИМТ</th><td>${r.bmi.toFixed(1)} кг/м² (${r.bmiCat})</td></tr>
+          ${r.hasWaist ? `<tr><th>Окружность талии</th><td colspan="3">${p.waist_cm} см (порог IDF/ВНОК ≥ ${waistThr} см)</td></tr>` : ""}
+        </table>
+        <h2 class="pr-h2">Биохимические и клинические показатели</h2>
+        <table class="pr-tbl">
+          <thead><tr><th>Показатель</th><th>Значение</th><th>Референс (IDF / JIS / ВНОК)</th></tr></thead>
+          <tbody>
+            <tr><td>Глюкоза натощак</td><td>${p.glucose_mmol} ммоль/л</td><td>&lt; ${THR.glucose_fasting_mmol} ммоль/л</td></tr>
+            <tr><td>Триглицериды</td><td>${p.triglycerides_mmol} ммоль/л</td><td>&lt; ${THR.triglycerides_mmol} ммоль/л</td></tr>
+            <tr><td>Холестерин ЛПВП</td><td>${p.hdl_mmol} ммоль/л</td><td>≥ ${hdlThr} ммоль/л (${r.sex === "M" ? "М" : "Ж"})</td></tr>
+            <tr><td>Артериальное давление</td><td>${p.systolic_mmhg}/${p.diastolic_mmhg} мм рт. ст.</td><td>&lt; ${THR.systolic_mmhg}/${THR.diastolic_mmhg} мм рт. ст.</td></tr>
+            <tr><td>Отношение ТГ/ЛПВП</td><td>${r.tgHdl.toFixed(2)}</td><td>&lt; 1.75 (ориентир ИР)</td></tr>
+          </tbody>
+        </table>
+        <h2 class="pr-h2">Интегральная оценка</h2>
+        <div class="pr-summary">
+          <strong>Интегральный риск: ${r.riskLevel}</strong> · Нарушено метаболических звеньев: <strong>${r.links} из 5</strong><br/>
+          TyG-индекс: <strong>${r.tyg.toFixed(2)}</strong> · Индекс тяжести: <strong>${r.riskIndex.toFixed(1)} / 100</strong> · Ср. АД (MAP): <strong>${r.map.toFixed(1)} мм рт. ст.</strong>
+        </div>
+        <h2 class="pr-h2">Статус метаболических звеньев и рекомендации</h2>
+        <table class="pr-tbl">
+          <thead><tr><th>Звено</th><th>Показатель</th><th>Статус</th><th>Рекомендация</th></tr></thead>
+          <tbody>
+            ${r.blockCards.map((c) => `
+              <tr>
+                <td><strong>${c.name}</strong></td>
+                <td>${c.val}</td>
+                <td><strong style="color:${sevCol[c.sev]}">${sevMap[c.sev]}</strong></td>
+                <td>${c.advice}</td>
+              </tr>`).join("")}
+          </tbody>
+        </table>
+        <div class="pr-disclaimer">
+          Дисклеймер: сервис предназначен исключительно для образовательных и демонстрационных целей и не является медицинским изделием. Результаты носят информационный характер и не заменяют консультацию врача, постановку диагноза или назначение лечения.
+        </div>
+      `;
     }
 
     function updateSimulator() {
@@ -1524,6 +1788,27 @@
     });
     document.getElementById("btnPrint").addEventListener("click", () => window.print());
     ["simWl", "simGl", "simTg"].forEach((id) => document.getElementById(id).addEventListener("input", updateSimulator));
+    document.getElementById("msForm").addEventListener("input", updateLiveFieldBadges);
+    document.getElementById("msForm").addEventListener("change", updateLiveFieldBadges);
+
+    // Глобальный tooltip для SVG и тепловой карты
+    (function setupTooltip() {
+      const tip = document.getElementById("chartTooltip");
+      document.addEventListener("pointermove", (e) => {
+        const target = e.target.closest("[data-tip]");
+        if (!target) {
+          tip.classList.remove("visible");
+          return;
+        }
+        tip.innerHTML = target.getAttribute("data-tip");
+        tip.classList.add("visible");
+        const x = Math.min(window.innerWidth - tip.offsetWidth - 14, e.clientX + 14);
+        const y = Math.max(10, e.clientY - tip.offsetHeight - 10);
+        tip.style.left = `${x}px`;
+        tip.style.top = `${y}px`;
+      });
+      document.addEventListener("pointerleave", () => tip.classList.remove("visible"));
+    })();
 
     renderResults();
 
@@ -1598,12 +1883,14 @@
       const slices = RISK_ORDER.map((lvl) => {
         const val = counts[lvl] || 0;
         const frac = total > 0 ? val / total : 0;
+        const pct = (frac * 100).toFixed(1);
         const dash = frac * circ;
         const offset = -acc * circ;
         acc += frac;
         return `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${RISK_COLORS[lvl]}" stroke-width="34"
                   stroke-dasharray="${dash.toFixed(2)} ${circ.toFixed(2)}" stroke-dashoffset="${offset.toFixed(2)}"
-                  transform="rotate(-90 ${cx} ${cy})" />`;
+                  transform="rotate(-90 ${cx} ${cy})"
+                  data-tip="<strong>${lvl}</strong><br/>Пациентов: ${val} (${pct}%)" />`;
       }).join("");
 
       const legend = RISK_ORDER.map((lvl, idx) => {
@@ -1863,12 +2150,14 @@
 
       const curves = results.map((res, idx) => {
         const pts = res.fpr.map((f, i) => `${xP(f).toFixed(1)},${yP(res.tpr[i]).toFixed(1)}`).join(" ");
-        return `<polyline fill="none" stroke="${palette[idx % palette.length]}" stroke-width="${res.col === "tyg_index" ? 3 : 1.8}" points="${pts}" />`;
+        const tipText = `<strong>${res.label}</strong><br/>AUC: ${Number.isNaN(res.auc) ? "—" : res.auc.toFixed(3)}<br/>Se: ${Number.isNaN(res.se) ? "—" : (res.se * 100).toFixed(1) + "%"} · Sp: ${Number.isNaN(res.sp) ? "—" : (res.sp * 100).toFixed(1) + "%"}`;
+        return `<polyline fill="none" stroke="${palette[idx % palette.length]}" stroke-width="${res.col === "tyg_index" ? 3 : 1.8}" points="${pts}" data-tip="${tipText}" />`;
       }).join("");
 
       const tygRes = results.find((r) => r.col === "tyg_index");
       const optDot = tygRes && !Number.isNaN(tygRes.sp)
-        ? `<circle cx="${xP(1 - tygRes.sp).toFixed(1)}" cy="${yP(tygRes.se).toFixed(1)}" r="4.5" fill="#c62828" stroke="#ffffff" stroke-width="1.5" />`
+        ? `<circle cx="${xP(1 - tygRes.sp).toFixed(1)}" cy="${yP(tygRes.se).toFixed(1)}" r="5" fill="#c62828" stroke="#ffffff" stroke-width="1.5"
+             data-tip="<strong>Оптимум Юдена (TyG ≥ ${tygRes.thr.toFixed(2)})</strong><br/>Se: ${(tygRes.se * 100).toFixed(1)}% · Sp: ${(tygRes.sp * 100).toFixed(1)}%<br/>J = ${tygRes.j.toFixed(3)}" />`
         : "";
 
       const legend = results.map((r, i) => `
@@ -1920,12 +2209,15 @@
         const colr = RISK_COLORS[lvl];
         const bw = 34;
         return `
-          <line x1="${cx}" y1="${yP(minG)}" x2="${cx}" y2="${yP(maxG)}" stroke="${colr}" stroke-width="1.6" />
-          <line x1="${cx - 8}" y1="${yP(minG)}" x2="${cx + 8}" y2="${yP(minG)}" stroke="${colr}" stroke-width="1.6" />
-          <line x1="${cx - 8}" y1="${yP(maxG)}" x2="${cx + 8}" y2="${yP(maxG)}" stroke="${colr}" stroke-width="1.6" />
-          <rect x="${cx - bw / 2}" y="${yP(q75)}" width="${bw}" height="${Math.max(2, yP(q25) - yP(q75))}" fill="${colr}" fill-opacity="0.38" stroke="${colr}" stroke-width="1.8" rx="3" />
-          <line x1="${cx - bw / 2}" y1="${yP(med)}" x2="${cx + bw / 2}" y2="${yP(med)}" stroke="currentColor" stroke-width="2.2" />
-          <text x="${cx}" y="${h - 10}" text-anchor="middle" font-size="9.5" font-weight="600" fill="currentColor">${lvl.replace("Очень высокий", "Оч. выс.")}</text>
+          <g data-tip="<strong>${lvl} (n=${sub.length})</strong><br/>Me: ${med.toFixed(2)}<br/>IQR: [${q25.toFixed(2)}; ${q75.toFixed(2)}]<br/>Мин–Макс: ${minG.toFixed(2)}–${maxG.toFixed(2)}">
+            <rect x="${cx - bw / 2 - 4}" y="${padT}" width="${bw + 8}" height="${ph}" fill="transparent" />
+            <line x1="${cx}" y1="${yP(minG)}" x2="${cx}" y2="${yP(maxG)}" stroke="${colr}" stroke-width="1.6" />
+            <line x1="${cx - 8}" y1="${yP(minG)}" x2="${cx + 8}" y2="${yP(minG)}" stroke="${colr}" stroke-width="1.6" />
+            <line x1="${cx - 8}" y1="${yP(maxG)}" x2="${cx + 8}" y2="${yP(maxG)}" stroke="${colr}" stroke-width="1.6" />
+            <rect x="${cx - bw / 2}" y="${yP(q75)}" width="${bw}" height="${Math.max(2, yP(q25) - yP(q75))}" fill="${colr}" fill-opacity="0.38" stroke="${colr}" stroke-width="1.8" rx="3" />
+            <line x1="${cx - bw / 2}" y1="${yP(med)}" x2="${cx + bw / 2}" y2="${yP(med)}" stroke="currentColor" stroke-width="2.2" />
+            <text x="${cx}" y="${h - 10}" text-anchor="middle" font-size="9.5" font-weight="600" fill="currentColor">${lvl.replace("Очень высокий", "Оч. выс.")}</text>
+          </g>
         `;
       }).join("");
 
@@ -2007,9 +2299,11 @@
             ${corrCols.map(([c1, l1]) => `
               <tr>
                 <th>${l1}</th>
-                ${corrCols.map(([c2]) => {
+                ${corrCols.map(([c2, l2]) => {
                   const val = c1 === c2 ? 1.0 : spearman(vecs[c1], vecs[c2]);
-                  return `<td style="background:${corrBgColor(val)}; font-weight:600;">${val.toFixed(2)}</td>`;
+                  const txtCol = Math.abs(val) >= 0.45 ? "#ffffff" : "var(--text)";
+                  const tip = `<strong>${l1} × ${l2}</strong><br/>Спирмен r<sub>s</sub> = ${val.toFixed(3)}`;
+                  return `<td style="background:${corrBgColor(val)}; color:${txtCol}; font-weight:600;" data-tip="${tip}">${val.toFixed(2)}</td>`;
                 }).join("")}
               </tr>`).join("")}
           </tbody>
